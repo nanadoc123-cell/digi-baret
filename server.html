@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Server Guru - DIGI-BARET</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .grid-tim-kontrol {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .kartu-tim {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .kartu-tim.dihentikan {
+      background: #fee2e2;
+      border-color: #f87171;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .st-idle { background: #e2e8f0; color: #334155; }
+    .st-running { background: #d1fae5; color: #065f46; }
+    .st-paused { background: #fef3c7; color: #92400e; }
+    .st-stopped { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <div class="floating-hud">
+    <button id="btnAudio" class="btn-audio">🔊 Suara: ON</button>
+  </div>
+
+  <div class="container">
+    <div class="hero-header">
+      <div class="hero-badge">🛡️ Panel Kendali Guru • Real-Time Sync</div>
+      <h1>SERVER DIGI-BARET</h1>
+      <p>Keluarkan Kode, tekan GO! untuk memulai kompetisi 30 menit, jeda/hentikan, &amp; pantau 10 Kelompok</p>
+    </div>
+
+    <!-- 1. KODE BERMAIN -->
+    <div class="card">
+      <h3 style="margin-top:0; color:#065f46;">🔑 1. Kode Bermain Siswa</h3>
+      <div class="kode-box" style="text-align:center;">
+        <div style="font-size:12px; font-weight:800; color:#065f46; margin-bottom:6px;">KODE AKTIF BERMAIN:</div>
+        <div id="tampilKodeAktif" class="kode-besar">BELUM ADA</div>
+      </div>
+      <label for="inputKodeManual">Atur Kode Sendiri atau Buat Otomatis:</label>
+      <input type="text" id="inputKodeManual" placeholder="Contoh: DB2026" maxlength="10" style="text-transform:uppercase;">
+      <div>
+        <button id="btnBuatKodeAcak" class="btn btn-hijau">🎲 Keluarkan Kode Acak</button>
+        <button id="btnSimpanKode" class="btn btn-biru">🚀 Keluarkan Kode Ini</button>
+        <button id="btnTutupKode" class="btn btn-merah">🔒 Tutup Kode</button>
+      </div>
+    </div>
+
+    <!-- 2. KENDALI KOMPETISI (GO!, JEDA SEMUA, HENTIKAN SEMUA) -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h3 style="margin:0; color:#065f46;">🚦 2. Kendali Permainan</h3>
+        <span id="badgeStatusGlobal" class="status-pill st-idle">Status: Menunggu GO!</span>
+      </div>
+      <p style="font-size:13px; color:#475569; margin:0 0 10px;">
+        Khusus <strong>Mode Kelompok</strong>, semua tim menunggu di Ruang Tunggu sampai kamu klik <strong>GO!</strong> (durasi kompetisi 30 menit). Tombol <strong>Jeda</strong> berlaku untuk seluruh pemain.
+      </p>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button id="btnGoKelompok" class="btn btn-hijau" style="font-size:16px; padding:13px 22px;">🚀 GO! Mulai Pendakian Kelompok</button>
+        <button id="btnJedaSemua" class="btn btn-kuning">⏸️ Jeda Permainan</button>
+        <button id="btnLanjutSemua" class="btn btn-biru">▶️ Lanjutkan Permainan</button>
+        <button id="btnHentiSemua" class="btn btn-merah">🛑 Hentikan Permainan</button>
+      </div>
+
+      <!-- Kendali Buka/Kunci Mode -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px; margin-top:16px;">
+        <div class="aturan-box" style="margin:0; border-left-color:#10b981;">
+          <h4>🧭 Akses Bermain Mandiri</h4>
+          <p style="margin:4px 0 8px;">Status: <strong id="stMandiri">TERBUKA</strong></p>
+          <button id="bukaMandiri" class="btn btn-hijau" style="padding:8px 14px; font-size:13px;">Buka</button>
+          <button id="kunciMandiri" class="btn btn-merah" style="padding:8px 14px; font-size:13px;">Kunci</button>
+        </div>
+        <div class="aturan-box" style="margin:0; border-left-color:#f59e0b;">
+          <h4>👥 Akses Bermain Kelompok</h4>
+          <p style="margin:4px 0 8px;">Status: <strong id="stKelompok">TERBUKA</strong></p>
+          <button id="bukaKelompok" class="btn btn-hijau" style="padding:8px 14px; font-size:13px;">Buka</button>
+          <button id="kunciKelompok" class="btn btn-merah" style="padding:8px 14px; font-size:13px;">Kunci</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. PETA POSISI & KENDALI HENTIKAN PER KELOMPOK -->
+    <div class="card">
+      <h3 style="margin-top:0; color:#065f46;">🏔️ 3. Peta Posisi &amp; Kendali Per Kelompok</h3>
+      <div class="canvas-gunung-wrap">
+        <canvas id="canvasGunungGuru"></canvas>
+      </div>
+      <p style="font-size:12px; color:#475569; margin:0 0 8px;">
+        Kamu bisa menghentikan satu atau beberapa kelompok tertentu di bawah ini:
+      </p>
+      <div id="gridKontrolTim" class="grid-tim-kontrol"></div>
+    </div>
+
+    <!-- 4. PODIUM & APRESIASI KELOMPOK + RESET KELOMPOK -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0; color:#065f46;">🏆 4. Podium &amp; Apresiasi Kelompok</h3>
+        <button id="btnResetKelompok" class="btn btn-merah" style="margin:0; padding:8px 14px; font-size:13px;">🗑️ Reset Skor Kelompok</button>
+      </div>
+      <div id="podiumGuru" class="podium-grid"></div>
+      <div id="daftarKelompok" class="daftar-skor"></div>
+    </div>
+
+    <!-- 5. REKAP MANDIRI + RESET MANDIRI TERPISAH -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0; color:#065f46;">🧭 5. Rekap Skor Bermain Mandiri</h3>
+        <button id="btnResetMandiri" class="btn btn-merah" style="margin:0; padding:8px 14px; font-size:13px;">🗑️ Reset Skor Mandiri</button>
+      </div>
+      <div id="daftarMandiri" class="daftar-skor" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db } from "./firebase-config.js";
+    import { ref, set, update, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { gambarGunungPendaki } from "./peta-gunung.js";
+    import { audio } from "./audio.js";
+
+    const aksesRef = ref(db, "kontrol/akses");
+    const kodeRef = ref(db, "kontrol/kode");
+    const statusRef = ref(db, "kontrol/status");
+    const mulaiRef = ref(db, "kontrol/kompetisi_mulai");
+    const timHentiRef = ref(db, "kontrol/tim_dihentikan");
+    const progresRef = ref(db, "progres_kelompok");
+    const skorKelompokRef = ref(db, "skor_kelompok");
+    const skorMandiriRef = ref(db, "skor_mandiri");
+
+    const DAFTAR_TIM = [
+      "Tim Semeru", "Tim Rinjani", "Tim Kerinci", "Tim Bromo", "Tim Merapi",
+      "Tim Merbabu", "Tim Prau", "Tim Ijen", "Tim Raung", "Tim Argopuro"
+    ];
+
+    const WARNA_TIM = {
+      "Tim Semeru": "#ef4444", "Tim Rinjani": "#f59e0b", "Tim Kerinci": "#3b82f6",
+      "Tim Bromo": "#8b5cf6", "Tim Merapi": "#ec4899", "Tim Merbabu": "#10b981",
+      "Tim Prau": "#06b6d4", "Tim Ijen": "#eab308", "Tim Raung": "#f97316", "Tim Argopuro": "#6366f1"
+    };
+
+    let dataProgresMap = {};
+    let timDihentikanMap = {};
+
+    function formatWaktu(detik) {
+      const m = String(Math.floor(detik / 60)).padStart(2, "0");
+      const s = String(detik % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    document.getElementById("btnAudio").addEventListener("click", () => {
+      const muted = audio.toggleMute();
+      document.getElementById("btnAudio").textContent = muted ? "🔇 Suara: OFF" : "🔊 Suara: ON";
+    });
+
+    // 1. Kode Bermain
+    document.getElementById("btnBuatKodeAcak").addEventListener("click", () => {
+      audio.klik();
+      set(kodeRef, "DB" + Math.floor(1000 + Math.random() * 9000));
+    });
+    document.getElementById("btnSimpanKode").addEventListener("click", () => {
+      audio.klik();
+      const kode = document.getElementById("inputKodeManual").value.trim().toUpperCase();
+      if (!kode) { alert("Ketik kode terlebih dahulu."); return; }
+      set(kodeRef, kode);
+      document.getElementById("inputKodeManual").value = "";
+    });
+    document.getElementById("btnTutupKode").addEventListener("click", () => {
+      audio.klik();
+      set(kodeRef, "");
+    });
+    onValue(kodeRef, (snap) => {
+      const kode = snap.val() || "";
+      document.getElementById("tampilKodeAktif").textContent = kode ? kode : "BELUM ADA (TERTUTUP)";
+    });
+
+    // 2. Kendali Global: GO!, Jeda Semua, Lanjut Semua, Hentikan Semua
+    document.getElementById("btnGoKelompok").addEventListener("click", () => {
+      audio.naikPos();
+      set(timHentiRef, {});
+      set(mulaiRef, Date.now());
+      set(statusRef, "running");
+    });
+    document.getElementById("btnJedaSemua").addEventListener("click", () => {
+      audio.klik();
+      set(statusRef, "paused");
+    });
+    document.getElementById("btnLanjutSemua").addEventListener("click", () => {
+      audio.klik();
+      set(statusRef, "running");
+    });
+    document.getElementById("btnHentiSemua").addEventListener("click", () => {
+      audio.salah();
+      if (confirm("Hentikan permainan untuk seluruh siswa sekarang?")) {
+        set(statusRef, "stopped");
+      }
+    });
+
+    onValue(statusRef, (snap) => {
+      const st = snap.val() || "idle";
+      const badge = document.getElementById("badgeStatusGlobal");
+      const labelMap = {
+        idle: ["Status: Menunggu GO!", "st-idle"],
+        running: ["Status: Sedang Berjalan 🚀", "st-running"],
+        paused: ["Status: Dijeda Semua ⏸️", "st-paused"],
+        stopped: ["Status: Dihentikan Semua 🛑", "st-stopped"]
+      };
+      const [teks, cls] = labelMap[st] || labelMap.idle;
+      badge.textContent = teks;
+      badge.className = "status-pill " + cls;
+    });
+
+    // Akses Mandiri & Kelompok
+    function setAkses(menu, status) {
+      audio.klik();
+      update(aksesRef, { [menu]: status });
+    }
+    document.getElementById("bukaMandiri").addEventListener("click", () => setAkses("mandiri", true));
+    document.getElementById("kunciMandiri").addEventListener("click", () => setAkses("mandiri", false));
+    document.getElementById("bukaKelompok").addEventListener("click", () => setAkses("kelompok", true));
+    document.getElementById("kunciKelompok").addEventListener("click", () => setAkses("kelompok", false));
+
+    onValue(aksesRef, (snap) => {
+      const data = snap.val() || { mandiri: true, kelompok: true };
+      document.getElementById("stMandiri").textContent = data.mandiri !== false ? "TERBUKA" : "DIKUNCI";
+      document.getElementById("stKelompok").textContent = data.kelompok !== false ? "TERBUKA" : "DIKUNCI";
+    });
+
+    // 3. Peta Posisi & Kontrol Hentikan Per Kelompok
+    function renderKontrolTimDanPeta() {
+      const daftarPeta = Object.entries(dataProgresMap).map(([tim, info]) => ({
+        nama: tim,
+        progres: info.progres || 0,
+        warna: WARNA_TIM[tim] || "#0ea5e9",
+        isSaya: false
+      }));
+      gambarGunungPendaki(document.getElementById("canvasGunungGuru"), daftarPeta);
+
+      const grid = document.getElementById("gridKontrolTim");
+      grid.innerHTML = DAFTAR_TIM.map(tim => {
+        const info = dataProgresMap[tim];
+        const dihentikan = Boolean(timDihentikanMap[tim]);
+        const ketStatus = dihentikan
+          ? "🛑 Dihentikan"
+          : info
+            ? (info.status || `Pos ${info.pos || 1} • ${info.skor || 1000} pt`)
+            : "Belum masuk";
+        return `
+          <div class="kartu-tim ${dihentikan ? 'dihentikan' : ''}">
+            <div>
+              <strong style="color:${WARNA_TIM[tim]};">● ${tim}</strong><br>
+              <span style="font-size:11px; color:#475569;">${ketStatus}</span>
+            </div>
+            <button type="button" data-tim="${tim}" class="btn-toggle-tim btn ${dihentikan ? 'btn-hijau' : 'btn-merah'}" style="margin:0; padding:6px 10px; font-size:11px;">
+              ${dihentikan ? 'Aktifkan' : 'Hentikan'}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".btn-toggle-tim").forEach(btn => {
+        btn.addEventListener("click", () => {
+          audio.klik();
+          const tim = btn.dataset.tim;
+          const statusBaru = !Boolean(timDihentikanMap[tim]);
+          update(timHentiRef, { [tim]: statusBaru });
+        });
+      });
+    }
+
+    onValue(progresRef, (snap) => {
+      dataProgresMap = snap.val() || {};
+      renderKontrolTimDanPeta();
+    });
+    onValue(timHentiRef, (snap) => {
+      timDihentikanMap = snap.val() || {};
+      renderKontrolTimDanPeta();
+    });
+    window.addEventListener("resize", renderKontrolTimDanPeta);
+
+// 4. Podium & Apresiasi Kelompok (Tim Tereliminasi TIDAK bisa masuk Podium!)
+    let dataSkorKelompokMentah = {};
+
+    function renderPodiumGuru() {
+      const terbaik = {};
+      Object.values(dataSkorKelompokMentah).forEach(item => {
+        const tim = item.kelompok;
+        const kenaEliminasi = Boolean(item.eliminasi) || item.status === "Tereliminasi" || Boolean(timDihentikanMap[tim]);
+        const catatan = { ...item, eliminasi: kenaEliminasi, status: kenaEliminasi ? "Tereliminasi" : item.status };
+        if (!terbaik[tim] || catatan.eliminasi || (!terbaik[tim].eliminasi && (catatan.skor > terbaik[tim].skor ||
+            (catatan.skor === terbaik[tim].skor && catatan.waktu < terbaik[tim].waktu)))) {
+          terbaik[tim] = catatan;
+        }
+      });
+
+      const semua = Object.values(terbaik);
+      const layakPodium = semua.filter(g => !g.eliminasi).sort((a, b) => b.skor - a.skor || a.waktu - b.waktu);
+      const tereliminasi = semua.filter(g => g.eliminasi);
+      const t1 = layakPodium[0], t2 = layakPodium[1], t3 = layakPodium[2];
+
+      document.getElementById("podiumGuru").innerHTML = `
+        <div class="podium-box juara-2">🥈 Juara 2<br>${t2 ? t2.kelompok : "-"}<br>${t2 ? t2.skor + " pt" : ""}</div>
+        <div class="podium-box juara-1">🥇 Juara 1<br>${t1 ? t1.kelompok : "-"}<br>${t1 ? t1.skor + " pt" : ""}</div>
+        <div class="podium-box juara-3">🥉 Juara 3<br>${t3 ? t3.kelompok : "-"}<br>${t3 ? t3.skor + " pt" : ""}</div>
+      `;
+
+      const gelar = (i, status) => {
+        if (status && status !== "Finish") return `⛰️ ${status} • Tetap Semangat!`;
+        if (i === 0) return "🥇 Juara 1 • Sang Penakluk Puncak";
+        if (i === 1) return "🥈 Juara 2 • Pendaki Elit Nusantara";
+        if (i === 2) return "🥉 Juara 3 • Pendaki Tangguh Podium";
+        return "🏅 Apresiasi Penakluk Puncak (Finish!)";
+      };
+
+      const daftarEl = document.getElementById("daftarKelompok");
+      if (semua.length === 0) {
+        daftarEl.innerHTML = '<p style="color:#64748b; font-size:13px;">Belum ada kelompok yang menyelesaikan pendakian.</p>';
+      } else {
+        const htmlLayak = layakPodium.map((g, i) => `
+          <div class="baris-skor">
+            <div>
+              <strong>#${i + 1} ${g.kelompok}</strong><br>
+              <span style="font-size:12px; color:#065f46; font-weight:700;">${gelar(i, g.status)}</span>
+            </div>
+            <div style="text-align:right;">
+              <strong style="color:#d97706;">${g.skor} pt</strong><br>
+              <span style="font-size:11px; color:#475569;">Pos ${g.posAkhir || 4} • ${g.benar}/${g.total} benar • ${formatWaktu(g.waktu)}</span>
+            </div>
+          </div>
+        `).join("");
+
+        const htmlElim = tereliminasi.map(g => `
+          <div class="baris-skor" style="background:#fee2e2; border-color:#f87171;">
+            <div>
+              <strong style="color:#991b1b;">🚫 ${g.kelompok}</strong><br>
+              <span style="font-size:12px; color:#b91c1c; font-weight:800;">TERELIMINASI (Dihentikan Guru — Tidak Masuk Podium)</span>
+            </div>
+            <div style="text-align:right; color:#991b1b; font-size:11px; font-weight:700;">
+              Pos ${g.posAkhir || 1} • Diskualifikasi
+            </div>
+          </div>
+        `).join("");
+
+        daftarEl.innerHTML = htmlLayak + htmlElim;
+      }
+    }
+
+    onValue(skorKelompokRef, (snap) => {
+      dataSkorKelompokMentah = snap.val() || {};
+      renderPodiumGuru();
+    });
+
+    // 5. Rekap Mandiri
+    onValue(skorMandiriRef, (snap) => {
+      const data = snap.val() || {};
+      const urutan = Object.values(data).sort((a, b) => b.skor - a.skor || a.waktu - b.waktu);
+      const daftarEl = document.getElementById("daftarMandiri");
+      daftarEl.innerHTML = urutan.length === 0
+        ? '<p style="color:#64748b; font-size:13px;">Belum ada siswa yang menyelesaikan mode Mandiri.</p>'
+        : urutan.map((s, i) => `
+            <div class="baris-skor">
+              <div>
+                <strong>#${i + 1} ${s.nama}</strong>
+                ${s.status && s.status !== "Finish" ? `<span style="font-size:11px; color:#dc2626;"> (${s.status})</span>` : ""}
+              </div>
+              <div style="text-align:right;">
+                <strong style="color:#059669;">${s.skor} pt</strong> •
+                <span style="font-size:11px; color:#475569;">${s.benar}/${s.total} benar • ${formatWaktu(s.waktu)}</span>
+              </div>
+            </div>
+          `).join("");
+    });
+
+    // Reset Terpisah: Kelompok sendiri, Mandiri sendiri
+    document.getElementById("btnResetKelompok").addEventListener("click", () => {
+      audio.klik();
+      if (confirm("Yakin ingin mereset SKOR & POSISI KELOMPOK saja?")) {
+        remove(skorKelompokRef);
+        remove(progresRef);
+        set(timHentiRef, {});
+        set(statusRef, "idle");
+      }
+    });
+
+    document.getElementById("btnResetMandiri").addEventListener("click", () => {
+      audio.klik();
+      if (confirm("Yakin ingin mereset SKOR MANDIRI saja?")) {
+        remove(skorMandiriRef);
+      }
+    });
+
+    renderKontrolTimDanPeta();
+  </script>
+</body>
+</html>

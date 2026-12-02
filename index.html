@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DIGI-BARET - Digital Barisan &amp; Deret</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    .materi-section { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 18px; padding: 18px; margin-bottom: 16px; }
+    .materi-section h3 { margin: 0 0 12px 0; font-size: 20px; color: #065f46; display: flex; align-items: center; gap: 8px; }
+    .sub-materi { background: #ffffff; border-left: 5px solid #10b981; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05); }
+    .sub-materi.geometri { border-left-color: #0ea5e9; }
+    .sub-materi h4 { margin: 0 0 6px 0; font-size: 16px; color: #0f172a; }
+    .sub-materi p { margin: 0 0 8px 0; font-size: 14px; line-height: 1.65; color: #334155; }
+    .rumus-tengah { text-align: center; background: linear-gradient(135deg, #ecfdf5, #f0f9ff); border: 2px dashed #6ee7b7; border-radius: 12px; padding: 12px 14px; margin: 10px 0; font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif; font-size: 18px; font-weight: 600; color: #064e3b; }
+    .sub-materi.geometri .rumus-tengah { border-color: #7dd3fc; color: #075985; }
+    .pecahan { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 4px; line-height: 1.15; }
+    .pecahan .atas { border-bottom: 2px solid currentColor; padding: 0 6px 2px; }
+    .pecahan .bawah { padding: 2px 6px 0; }
+    .ket-list { margin: 6px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.75; color: #334155; }
+
+    .timer-soal-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-family: 'Fredoka', sans-serif; font-size: 14px; font-weight: 700;
+      background: #e0f2fe; color: #0369a1; border: 2px solid #7dd3fc;
+    }
+    .timer-soal-badge.kritis { background: #fee2e2; color: #b91c1c; border-color: #f87171; animation: pulseKritis 0.7s infinite alternate; }
+    @keyframes pulseKritis { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+    .apresiasi-card {
+      background: linear-gradient(135deg, #fefce8, #ecfdf5); border: 2px solid #fde047;
+      border-radius: 14px; padding: 12px 16px; margin-top: 12px; text-align: left;
+    }
+    .overlay-jeda {
+      position: fixed; inset: 0; z-index: 200; background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .overlay-jeda-box {
+      background: #ffffff; border-radius: 22px; padding: 28px 24px; max-width: 420px; width: 100%;
+      text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .chip-tim-siap {
+      display: inline-block; padding: 6px 12px; border-radius: 999px; margin: 4px;
+      font-size: 12px; font-weight: 700; color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <!-- OVERLAY JEDA GLOBAL (HANYA BISA DIATUR SERVER GURU) -->
+  <div id="overlayJeda" class="overlay-jeda hidden">
+    <div class="overlay-jeda-box">
+      <div style="font-size:48px;">⏸️</div>
+      <h2 style="margin:8px 0; color:#92400e;">Permainan Dijeda Guru</h2>
+      <p style="margin:0; font-size:14px; color:#475569;">
+        Seluruh waktu pendakian sedang dihentikan sementara. Tunggu Guru menekan tombol <strong>Lanjutkan</strong> di Server ya!
+      </p>
+    </div>
+  </div>
+
+  <!-- POJOK KIRI ATAS: TOMBOL GARIS TIGA (☰) -->
+  <button id="btnBukaDrawer" class="btn-hamburger" aria-label="Buka Menu">
+    <span style="font-size:18px; line-height:1;">☰</span>
+    <span>Menu</span>
+  </button>
+
+  <!-- PANEL MENU LIPAT -->
+  <div id="drawerOverlay" class="drawer-overlay hidden"></div>
+  <aside id="drawerMenu" class="drawer-menu hidden">
+    <div class="drawer-header">
+      <h3>🏔️ DIGI-BARET 🏔️</h3>
+      <button id="btnTutupDrawer" class="btn-tutup-drawer" aria-label="Tutup Menu">✕</button>
+    </div>
+    <button id="btnMateri" class="drawer-item btn-biru">📖 Materi</button>
+    <button id="btnCaraBermain" class="drawer-item btn-ungu">📜 Cara Bermain</button>
+    <button id="btnProfil" class="drawer-item btn-teal">👩‍🎓 Profil</button>
+    <button id="btnDrawerBeranda" class="drawer-item btn-abu" style="margin-top:auto;">🏠 Beranda Utama</button>
+  </aside>
+
+  <!-- POJOK KANAN ATAS: KOLOM POIN + TOMBOL BACKSOUND -->
+  <div class="floating-hud">
+    <div id="poinPill" class="poin-pill hidden">
+      🏆 Poin: <span id="angkaPoinPojok">1000</span>
+      <div id="wadahDeltaPoin"></div>
+    </div>
+    <button id="btnAudio" class="btn-audio">🔊 Musik: ON</button>
+  </div>
+
+  <div class="container">
+    <div class="hero-header">
+      <div class="hero-badge">⛰️ Game Edukasi Matematika 🏔️</div>
+      <h1>DIGI-BARET</h1>
+      <p>Digital Barisan &amp; Deret</p>
+    </div>
+
+    <!-- LAYAR 1: BERANDA UTAMA (BERSIH: KODE + PILIH MODE) -->
+    <div id="layarMenu" class="card">
+      <div class="kode-box">
+        <label for="inputKodeBermain">🔑 Masukkan Kode Bermain:</label>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px;">
+          <input type="text" id="inputKodeBermain" placeholder="Ketik kode dari guru..." maxlength="10" style="flex:1; min-width:170px; margin:0; text-transform:uppercase;">
+          <button id="btnCekKode" class="btn btn-hijau" style="margin:0;">Masuk Ruang</button>
+        </div>
+        <p id="statusKodeSiswa" style="margin:8px 0 0; font-size:13px; font-weight:700; color:#b45309;">
+          🔒 Masukkan kode dari guru untuk membuka Mode Bermain.
+        </p>
+      </div>
+
+      <h3 style="margin:6px 0 4px; color:#065f46;">Pilih Mode Pendakian</h3>
+      <div class="menu-utama-game">
+        <button id="btnMandiri" class="btn btn-kunci" disabled>🔒 Bermain Mandiri</button>
+        <button id="btnKelompok" class="btn btn-kunci" disabled>🔒 Bermain Kelompok</button>
+      </div>
+    </div>
+
+    <!-- LAYAR 1B: MASUK MODE MANDIRI (HANYA ISI NAMA) -->
+    <div id="layarMasukMandiri" class="card hidden">
+      <h2 style="margin-top:0; color:#065f46;">🧭 Persiapan Pendakian Mandiri</h2>
+      <p style="font-size:14px; color:#475569; margin-top:0;">
+        Kamu akan dibekali <strong>Modal Awal 1.000 Poin</strong> untuk menaklukkan 30 soal melewati 4 Pos pendakian.
+      </p>
+      <label for="inputNamaMandiri">Nama Pendaki:</label>
+      <input type="text" id="inputNamaMandiri" placeholder="Ketik nama lengkapmu di sini...">
+      <div>
+        <button id="btnMulaiMandiri" class="btn btn-hijau">🚀 Mulai Mendaki</button>
+        <button id="btnBatalMandiri" class="btn btn-abu">← Kembali</button>
+      </div>
+    </div>
+
+    <!-- LAYAR 1C: MASUK MODE KELOMPOK (HANYA PILIH TIM) -->
+    <div id="layarMasukKelompok" class="card hidden">
+      <h2 style="margin-top:0; color:#b45309;">👥 Pilih Tim Pendakian Kelompok</h2>
+      <p style="font-size:14px; color:#475569; margin-top:0;">
+        Pilih kelompokmu lalu masuk ke Ruang Tunggu. Pendakian dimulai selama <strong>30 menit</strong> saat guru memulai pendakian.
+      </p>
+      <label for="pilihKelompok">Pilih Kelompok:</label>
+      <select id="pilihKelompok">
+        <option value="Tim Semeru">1. Tim Semeru</option>
+        <option value="Tim Rinjani">2. Tim Rinjani</option>
+        <option value="Tim Kerinci">3. Tim Kerinci</option>
+        <option value="Tim Bromo">4. Tim Bromo</option>
+        <option value="Tim Merapi">5. Tim Merapi</option>
+        <option value="Tim Merbabu">6. Tim Merbabu</option>
+        <option value="Tim Prau">7. Tim Prau</option>
+        <option value="Tim Ijen">8. Tim Ijen</option>
+        <option value="Tim Raung">9. Tim Raung</option>
+        <option value="Tim Argopuro">10. Tim Argopuro</option>
+      </select>
+      <div>
+        <button id="btnMasukTunggu" class="btn btn-kuning">⛺ Masuk Ruang Tunggu</button>
+        <button id="btnBatalKelompok" class="btn btn-abu">← Kembali</button>
+      </div>
+    </div>
+
+    <!-- LAYAR 1D: RUANG TUNGGU KELOMPOK (MENUNGGU TOMBOL GO! DARI SERVER) -->
+    <div id="layarTungguKelompok" class="card hidden" style="text-align:center;">
+      <div style="font-size:44px;">⛺</div>
+      <h2 style="margin:6px 0; color:#065f46;">Ruang Tunggu Kompetisi Kelompok</h2>
+      <p id="labelTimTunggu" style="font-size:16px; font-weight:800; color:#d97706; margin:4px 0 12px;"></p>
+      <p style="font-size:14px; color:#475569;">
+        Bersiaplah! Begitu Guru menekan tombol <strong>🚀 GO!</strong>, pendakian 30 menit langsung dimulai otomatis.
+      </p>
+      <div style="background:#f8fafc; border:2px dashed #cbd5e1; border-radius:14px; padding:12px; margin:14px 0;">
+        <div style="font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;">Tim yang Sudah Siap di Basecamp:</div>
+        <div id="daftarTimSiap"></div>
+      </div>
+      <button id="btnKeluarTunggu" class="btn btn-abu">← Ganti Tim / Kembali</button>
+    </div>
+
+    <!-- LAYAR 2: CARA BERMAIN -->
+    <div id="layarCaraBermain" class="card hidden">
+      <h2>📜 Cara Bermain DIGI-BARET</h2>
+      <div class="aturan-box">
+        <h4>1. Modal Awal Poin &amp; Persiapan</h4>
+        <ul>
+          <li>Setiap pendaki (Mandiri maupun Kelompok) dibekali <strong>Modal Awal 1.000 Poin</strong> sebelum mulai naik.</li>
+          <li><strong>Bermain Mandiri</strong> cukup mengisi nama, sedangkan <strong>Bermain Kelompok</strong> cukup memilih tim (10 Gunung) lalu menunggu aba-aba <strong>GO!</strong> dari Server Guru.</li>
+        </ul>
+      </div>
+      <div class="aturan-box" style="border-left-color:#0ea5e9;">
+        <h4>2. Rute 4 Pos (30 Soal Acak)</h4>
+        <ul>
+          <li><strong>Pos 1:</strong> 10 soal Mudah • <strong>Pos 2:</strong> 8 soal Sedang • <strong>Pos 3:</strong> 6 soal Sulit • <strong>Pos 4:</strong> 6 soal Acak (2 Mudah, 2 Sedang, 2 Sulit).</li>
+          <li>Setiap pendaki/kelompok mendapatkan urutan soal acak yang berbeda-beda.</li>
+          <li>Setiap soal diberi waktu <strong>1 menit (60 detik)</strong>. Khusus kompetisi kelompok, total waktu dibatasi <strong>30 menit</strong>.</li>
+        </ul>
+      </div>
+      <div class="aturan-box" style="border-left-color:#f59e0b;">
+        <h4>3. Poin Tambahan, Coba Lagi &amp; Pengurangan Poin</h4>
+        <ul>
+          <li><strong>Jawaban Benar:</strong> Pos 1 = <strong>+130</strong>, Pos 2 = <strong>+181</strong>, Pos 3 = <strong>+233</strong>, Pos 4 = <strong>+286</strong> poin.</li>
+          <li><strong>Salah Pertama (Coba Lagi 1×):</strong> Kunci jawaban belum muncul; kamu diberi <strong>1 kali kesempatan Coba Lagi</strong> menggunakan sisa waktu yang tersisa.</li>
+          <li><strong>Salah Kedua / Waktu 1 Menit Habis:</strong> Kesempatan habis dan poin dikurangi (Pos 1 = <strong>-100</strong>, Pos 2 = <strong>-151</strong>, Pos 3 = <strong>-183</strong>, Pos 4 = <strong>-236</strong> poin; menjadi hutang poin jika kurang dari 0), lalu lanjut ke soal berikutnya.</li>
+        </ul>
+      </div>
+      <div class="aturan-box" style="border-left-color:#eab308;">
+        <h4>4. Pemenang, Menyerah &amp; Apresiasi</h4>
+        <ul>
+          <li>Pendaki dapat menekan <strong>🏳️ Menyerah</strong> jika tidak sanggup melanjutkan. Guru juga dapat menjeda seluruh permainan atau menghentikan kelompok tertentu dari Server.</li>
+          <li>Peringkat ditentukan dari <strong>skor tertinggi</strong> (dan waktu tercepat jika seri). Semua kelompok yang mencapai finish tetap mendapatkan <strong>Apresiasi Penakluk Puncak</strong>!</li>
+        </ul>
+      </div>
+      <button id="btnKembaliDariCara" class="btn btn-abu">← Kembali ke Beranda</button>
+    </div>
+
+    <!-- LAYAR 3: PROFIL -->
+    <div id="layarProfil" class="card hidden">
+      <h2>👩‍🎓 Profil Pengembang DIGI-BARET</h2>
+      <div class="profil-header">
+        <div class="profil-avatar">👩‍🎓</div>
+        <div>
+          <h3 style="margin:0; font-size:22px; color:#064e3b;">Ana Fadilah Khoirunnisa</h3>
+          <p style="margin:4px 0 0; font-size:13px; color:#0f4c5c; font-weight:600;">Pengembang Media Pembelajaran Digital Barisan &amp; Deret (DIGI-BARET)</p>
+        </div>
+      </div>
+      <h4 style="margin:0 0 8px; color:#065f46;">Biodata Pemilik</h4>
+      <table class="tabel-profil">
+        <tr><td>Nama Lengkap</td><td>: Ana Fadilah Khoirunnisa</td></tr>
+        <tr><td>Tempat, Tanggal Lahir</td><td>: Jember, 8 Juni 2005</td></tr>
+        <tr><td>Alamat</td><td>: Jl. Pantai Paseban, Kraton, Kencong, Jember</td></tr>
+        <tr><td>Email</td><td>: <a href="mailto:nanadoc123@gmail.com" style="color:#0284c7; font-weight:700;">nanadoc123@gmail.com</a></td></tr>
+        <tr><td>No. HP / WhatsApp</td><td>: 082232899260</td></tr>
+      </table>
+      <div class="aturan-box" style="border-left-color:#14b8a6;">
+        <h4>🎓 Riwayat Pendidikan</h4>
+        <ol class="daftar-pendidikan">
+          <li><strong>TK:</strong> TK ABA 05 Kraton</li>
+          <li><strong>SD:</strong> MI Muhammadiyah 05 Kraton</li>
+          <li><strong>SMP:</strong> SMP Muhammadiyah 8 Cakru</li>
+          <li><strong>SMA/SMK:</strong> SMK Muhammadiyah 5 Cakru</li>
+          <li><strong>S1:</strong> Universitas Muhammadiyah Jember <em>(Sedang menempuh studi / belum lulus)</em></li>
+        </ol>
+      </div>
+      <button id="btnKembaliDariProfil" class="btn btn-abu">← Kembali ke Beranda</button>
+    </div>
+
+    <!-- LAYAR 4: MATERI -->
+    <div id="layarMateri" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <h2 style="margin:0; color:#064e3b;">📖 Materi Barisan dan Deret</h2>
+        <a href="materi.pdf" download class="btn btn-hijau" style="text-decoration:none; margin:0; padding:9px 16px; font-size:13px;">⬇️ Unduh File PDF</a>
+      </div>
+
+      <!-- 1. BARISAN DAN DERET ARITMATIKA -->
+      <div class="materi-section">
+        <h3>1. Barisan dan Deret Aritmatika</h3>
+
+        <div class="sub-materi">
+          <h4>• Barisan Aritmatika</h4>
+          <p>Barisan aritmatika adalah barisan bilangan yang memiliki selisih atau beda yang tetap antara dua suku yang berurutan.</p>
+          <p>Rumus suku ke-<em>n</em> (<em>U<sub>n</sub></em>) pada barisan aritmatika dinyatakan sebagai berikut:</p>
+          <div class="rumus-tengah">U<sub>n</sub> = a + (n − 1)b</div>
+          <p style="margin-bottom:2px;"><strong>Keterangan:</strong></p>
+          <ul class="ket-list">
+            <li><em>U<sub>n</sub></em> = suku ke-<em>n</em></li>
+            <li><em>a</em> = suku pertama (<em>U<sub>1</sub></em>)</li>
+            <li><em>b</em> = beda atau selisih antar suku berurutan (<em>U<sub>n</sub></em> − <em>U<sub>n−1</sub></em>)</li>
+            <li><em>n</em> = nomor urut suku (banyak suku)</li>
+          </ul>
+          <div style="margin-top:12px; padding:12px 14px; border-radius:12px; background:#ecfdf5; border:1.5px solid #6ee7b7; font-size:13.5px; line-height:1.65;">
+            <strong style="color:#065f46;">📝 Contoh Soal:</strong><br>
+            Basecamp (Pos 1) sebuah gunung berada pada ketinggian 1.200 mdpl. Setiap naik ke pos berikutnya, ketinggian bertambah secara tetap sebesar 250 m. Berapakah ketinggian Pos 6 pada jalur pendakian tersebut?<br>
+            <strong style="color:#065f46;">Penyelesaian:</strong><br>
+            Diketahui <em>a</em> = 1.200, <em>b</em> = 250, dan <em>n</em> = 6.<br>
+            <em>U<sub>6</sub></em> = <em>a</em> + (6 − 1)<em>b</em> = 1.200 + 5(250) = 1.200 + 1.250 = <strong>2.450 mdpl</strong>.
+          </div>
+        </div>
+
+        <div class="sub-materi" style="margin-bottom:0;">
+          <h4>• Deret Aritmatika</h4>
+          <p>Deret aritmatika adalah jumlah dari seluruh suku pada barisan aritmatika hingga suku ke-<em>n</em>.</p>
+          <p>Rumus jumlah <em>n</em> suku pertama (<em>S<sub>n</sub></em>) pada deret aritmatika dinyatakan sebagai:</p>
+          <div class="rumus-tengah">
+            S<sub>n</sub> = <span class="pecahan"><span class="atas">n</span><span class="bawah">2</span></span> (2a + (n − 1)b)
+            <div style="font-size:13px; color:#64748b; margin:6px 0;">atau</div>
+            S<sub>n</sub> = <span class="pecahan"><span class="atas">n</span><span class="bawah">2</span></span> (a + U<sub>n</sub>)
+          </div>
+          <p style="margin-bottom:2px;"><strong>Keterangan:</strong></p>
+          <ul class="ket-list">
+            <li><em>S<sub>n</sub></em> = jumlah <em>n</em> suku pertama</li>
+            <li><em>a</em> = suku pertama</li>
+            <li><em>b</em> = beda</li>
+            <li><em>n</em> = banyak suku</li>
+            <li><em>U<sub>n</sub></em> = suku ke-<em>n</em></li>
+          </ul>
+          <div style="margin-top:12px; padding:12px 14px; border-radius:12px; background:#ecfdf5; border:1.5px solid #6ee7b7; font-size:13.5px; line-height:1.65;">
+            <strong style="color:#065f46;">📝 Contoh Soal:</strong><br>
+            Dalam ekspedisi gunung selama 6 hari, jarak tempuh pendaki pada hari ke-1 adalah 3 km, hari ke-2 adalah 4 km, hari ke-3 adalah 5 km, dan selalu bertambah tetap 1 km tiap hari. Berapakah total jarak yang ditempuh selama 6 hari?<br>
+            <strong style="color:#065f46;">Penyelesaian:</strong><br>
+            Diketahui <em>a</em> = 3, <em>b</em> = 1, dan <em>n</em> = 6.<br>
+            <em>S<sub>6</sub></em> = (6/2) × (2(3) + (6 − 1)(1)) = 3 × (6 + 5) = 3 × 11 = <strong>33 km</strong>.
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. BARISAN DAN DERET GEOMETRI -->
+      <div class="materi-section">
+        <h3 style="color:#075985;">2. Barisan dan Deret Geometri</h3>
+
+        <div class="sub-materi geometri">
+          <h4>• Barisan Geometri</h4>
+          <p>Barisan geometri adalah barisan bilangan yang memiliki perbandingan atau rasio yang tetap antara dua suku yang berurutan.</p>
+          <p>Rumus suku ke-<em>n</em> (<em>U<sub>n</sub></em>) pada barisan geometri dinyatakan sebagai berikut:</p>
+          <div class="rumus-tengah">U<sub>n</sub> = a · r<sup>n−1</sup></div>
+          <p style="margin-bottom:2px;"><strong>Keterangan:</strong></p>
+          <ul class="ket-list">
+            <li><em>U<sub>n</sub></em> = suku ke-<em>n</em></li>
+            <li><em>a</em> = suku pertama (<em>U<sub>1</sub></em>)</li>
+            <li><em>r</em> = rasio atau perbandingan antar suku berurutan (<span class="pecahan" style="font-size:12px;"><span class="atas">U<sub>n</sub></span><span class="bawah">U<sub>n−1</sub></span></span>)</li>
+            <li><em>n</em> = nomor urut suku</li>
+          </ul>
+          <div style="margin-top:12px; padding:12px 14px; border-radius:12px; background:#f0f9ff; border:1.5px solid #7dd3fc; font-size:13.5px; line-height:1.65;">
+            <strong style="color:#075985;">📝 Contoh Soal:</strong><br>
+            Pada pekan ke-1 pembukaan jalur pendakian baru tercatat 10 pendaki. Setiap pekan berikutnya, jumlah pendaki meningkat menjadi 2 kali lipat dari pekan sebelumnya. Berapakah jumlah pendaki pada pekan ke-5?<br>
+            <strong style="color:#075985;">Penyelesaian:</strong><br>
+            Diketahui <em>a</em> = 10, <em>r</em> = 2, dan <em>n</em> = 5.<br>
+            <em>U<sub>5</sub></em> = <em>a</em> · <em>r</em><sup>4</sup> = 10 · 2<sup>4</sup> = 10 × 16 = <strong>160 orang</strong>.
+          </div>
+        </div>
+
+        <div class="sub-materi geometri" style="margin-bottom:0;">
+          <h4>• Deret Geometri</h4>
+          <p>Deret geometri adalah jumlah dari suku-suku pada barisan geometri. Rumus jumlah <em>n</em> suku pertama (<em>S<sub>n</sub></em>) pada deret geometri dibedakan berdasarkan nilai rasio (<em>r</em>):</p>
+          <div class="rumus-tengah">
+            <div style="font-size:13px; color:#475569; margin-bottom:4px;">Untuk rasio <strong>r &lt; 1</strong>:</div>
+            S<sub>n</sub> = <span class="pecahan"><span class="atas">a(1 − r<sup>n</sup>)</span><span class="bawah">1 − r</span></span>
+            <div style="font-size:13px; color:#475569; margin:12px 0 4px;">Untuk rasio <strong>r &gt; 1</strong>:</div>
+            S<sub>n</sub> = <span class="pecahan"><span class="atas">a(r<sup>n</sup> − 1)</span><span class="bawah">r − 1</span></span>
+          </div>
+          <p style="margin-bottom:2px;"><strong>Keterangan:</strong></p>
+          <ul class="ket-list">
+            <li><em>S<sub>n</sub></em> = jumlah <em>n</em> suku pertama</li>
+            <li><em>a</em> = suku pertama</li>
+            <li><em>r</em> = rasio</li>
+            <li><em>n</em> = banyak suku</li>
+          </ul>
+          <div style="margin-top:12px; padding:12px 14px; border-radius:12px; background:#f0f9ff; border:1.5px solid #7dd3fc; font-size:13.5px; line-height:1.65;">
+            <strong style="color:#075985;">📝 Contoh Soal:</strong><br>
+            Sebuah jalur pendakian dikunjungi 5 orang pada bulan ke-1, 10 orang pada bulan ke-2, 20 orang pada bulan ke-3, dan seterusnya mengikuti pola deret geometri. Berapakah total pendaki selama 5 bulan pertama?<br>
+            <strong style="color:#075985;">Penyelesaian:</strong><br>
+            Diketahui <em>a</em> = 5, <em>r</em> = 2 (<em>r</em> &gt; 1), dan <em>n</em> = 5.<br>
+            <em>S<sub>5</sub></em> = 5(2<sup>5</sup> − 1) / (2 − 1) = 5(32 − 1) / 1 = 5 × 31 = <strong>155 orang</strong>.
+          </div>
+        </div>
+      </div>
+
+      <button id="btnKembaliDariMateri" class="btn btn-abu" style="margin-top:4px;">← Kembali ke Beranda</button>
+    </div>
+
+    <!-- LAYAR 5: PERMAINAN 4 POS (RINGKAS: POS X : SOAL Y DARI 30 + MENYERAH) -->
+    <div id="layarGame" class="card hidden">
+      <div class="stat-bar" style="align-items:center;">
+        <span id="infoMode">Mode: Mandiri</span>
+        <span id="timerSoalBadge" class="timer-soal-badge">⏳ Soal: <span id="angkaSisaDetik">60</span> dtk</span>
+        <span id="infoWaktu">⏱️ Total: 00:00</span>
+      </div>
+
+      <div class="canvas-gunung-wrap">
+        <canvas id="canvasGunung"></canvas>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+        <p id="labelNomor" style="color:#065f46; font-size:15px; font-weight:800; margin:0;"></p>
+        <button id="btnMenyerah" class="btn btn-merah" style="margin:0; padding:6px 12px; font-size:12px;">🏳️ Menyerah</button>
+      </div>
+
+      <h3 id="teksSoal" style="margin-top:6px; color:#0f172a;"></h3>
+      <div id="wadahOpsi" class="opsi-grid"></div>
+
+      <div id="kotakFeedback" class="hidden" style="margin-top:16px; padding:14px; border-radius:14px; background:#f1f5f9; border:1px solid #cbd5e1;">
+        <p id="teksFeedback" style="margin:0 0 8px 0; font-weight:800;"></p>
+        <p id="teksBahas" class="hidden" style="margin:0 0 10px 0; font-size:13px; color:#334155;"></p>
+
+        <div id="opsiGagalWrap" class="hidden" style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button id="btnCobaLagi" class="btn btn-biru" style="margin:0;">🔄 Coba Lagi</button>
+        </div>
+
+        <button id="btnLanjut" class="btn btn-hijau hidden" style="margin:0;">Lanjut Mendaki →</button>
+      </div>
+    </div>
+
+    <!-- LAYAR 6: HASIL & APRESIASI (TEMA PUNCAK GUNUNG) -->
+    <div id="layarHasil" class="card hidden" style="text-align:center;">
+      <div class="hasil-hero-gunung">
+        <div id="ikonHasilPuncak" class="lencana-puncak">🚩</div>
+        <h2 id="judulHasil">Selamat! Kamu Berhasil Mencapai Puncak!</h2>
+        <div id="subBadgeHasil" class="hasil-sub-badge">⛰️ Ekspedisi DIGI-BARET Selesai</div>
+      </div>
+
+      <!-- 4 Kartu Statistik -->
+      <div class="hasil-stat-grid">
+        <div class="stat-kotak stat-emas">
+          <div class="stat-label">🏆 Skor Akhir</div>
+          <div id="statSkorAkhir" class="stat-nilai">0</div>
+        </div>
+        <div class="stat-kotak stat-hijau">
+          <div class="stat-label">✅ Benar Mandiri</div>
+          <div id="statBenarMandiri" class="stat-nilai">0/30</div>
+        </div>
+        <div class="stat-kotak stat-biru">
+          <div class="stat-label">❌ Salah / Timeout</div>
+          <div id="statPorter" class="stat-nilai">0×</div>
+        </div>
+        <div class="stat-kotak stat-ungu">
+          <div class="stat-label">⏱️ Waktu Tempuh</div>
+          <div id="statWaktuAkhir" class="stat-nilai">00:00</div>
+        </div>
+      </div>
+
+      <div id="kotakApresiasiPribadi" class="apresiasi-card hidden"></div>
+
+      <div id="bagianPodiumSiswa" class="hidden" style="margin-top:18px;">
+        <h3 style="color:#065f46;">🏆 Podium Juara 1, 2, 3 (Kelompok)</h3>
+        <div id="podiumSiswa" class="podium-grid"></div>
+
+        <h4 style="margin:16px 0 8px; text-align:left; color:#065f46;">🎖️ Apresiasi Seluruh Kelompok Penakluk Puncak</h4>
+        <div id="daftarApresiasiSiswa" class="daftar-skor"></div>
+      </div>
+
+      <button id="btnSelesaiKembali" class="btn btn-biru" style="margin-top:18px;">🏠 Kembali ke Beranda</button>
+    </div>
+  </div>
+<!-- TULISAN KECIL DI PALING BAWAH UNTUK LOGIN SERVER -->
+  <footer id="footerLoginServer" style="text-align:center; margin-top:24px; padding-bottom:10px;">
+    <button id="btnBukaLoginServer" type="button" style="background:rgba(255,255,255,0.75); border:1px solid rgba(15,23,42,0.15); border-radius:999px; padding:6px 14px; font-size:12px; font-weight:700; color:#334155; cursor:pointer;">
+      🔐 Login untuk Server
+    </button>
+  </footer>
+
+  <!-- MODAL LOGIN KODE MUTLAK SERVER -->
+  <div id="modalLoginServer" class="overlay-jeda hidden">
+    <div class="overlay-jeda-box">
+      <div style="font-size:38px;">🛡️</div>
+      <h3 style="margin:6px 0; color:#065f46;">Login Server Guru</h3>
+      <p style="margin:0 0 12px; font-size:13px; color:#475569;">
+        Masukkan kode mutlak khusus guru untuk membuka tampilan 2 layar (Server &amp; Siswa).
+      </p>
+      <input type="password" id="inputKodeMutlak" placeholder="Masukkan kode rahasia server..." style="text-align:center; margin-bottom:8px;">
+      <p id="pesanErrorServer" style="margin:0 0 10px; font-size:12px; font-weight:700; color:#dc2626;"></p>
+      <div style="display:flex; justify-content:center; gap:8px;">
+        <button id="btnMasukServer" type="button" class="btn btn-hijau" style="margin:0;">Masuk Server</button>
+        <button id="btnBatalLoginServer" type="button" class="btn btn-abu" style="margin:0;">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAMPILAN 2 LAYAR BELAH (KIRI: SERVER, KANAN: SISWA) -->
+  <div id="modeDuaLayar" class="hidden" style="position:fixed; inset:0; z-index:999; background:#0f172a; display:flex; flex-direction:column;">
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 16px; background:#064e3b; color:#ffffff; border-bottom:2px solid #10b981;">
+      <span style="font-family:'Fredoka',sans-serif; font-size:15px; font-weight:700;">🛡️ DIGI-BARET — Mode 2 Layar (Kiri: Server Guru | Kanan: Web Siswa)</span>
+      <button id="btnKeluarDuaLayar" type="button" style="background:#ef4444; color:#ffffff; border:none; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer;">✖ Keluar Mode Server</button>
+    </div>
+    <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:3px; background:#0f172a; min-height:0;">
+      <iframe id="frameServer" src="about:blank" style="width:100%; height:100%; border:none; background:#ffffff;" title="Web Server Guru"></iframe>
+      <iframe id="frameSiswa" src="about:blank" style="width:100%; height:100%; border:none; background:#ffffff;" title="Web Siswa"></iframe>
+    </div>
+  </div>
+  <script type="module">
+    import { db } from "./firebase-config.js";
+    import { ref, set, onValue, push, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { buatSoalPendakian } from "./soal.js";
+    import { gambarGunungPendaki } from "./peta-gunung.js";
+    import { audio } from "./audio.js";
+
+    // Poin persis sesuai ketentuan
+    const POIN_AWAL = 1000;
+    const POIN_BENAR = { 1: 130, 2: 181, 3: 233, 4: 286 };
+    const BIAYA_PORTER = { 1: 100, 2: 151, 3: 183, 4: 236 };
+    const BATAS_DETIK_SOAL = 60;
+    const BATAS_KOMPETISI_DETIK = 30 * 60; // 30 menit
+
+    const aksesRef = ref(db, "kontrol/akses");
+    const kodeRef = ref(db, "kontrol/kode");
+    const statusRef = ref(db, "kontrol/status");
+    const mulaiRef = ref(db, "kontrol/kompetisi_mulai");
+    const timHentiRef = ref(db, "kontrol/tim_dihentikan");
+    const progresRef = ref(db, "progres_kelompok");
+    const skorKelompokRef = ref(db, "skor_kelompok");
+    const skorMandiriRef = ref(db, "skor_mandiri");
+
+    const WARNA_TIM = {
+      "Tim Semeru": "#ef4444", "Tim Rinjani": "#f59e0b", "Tim Kerinci": "#3b82f6",
+      "Tim Bromo": "#8b5cf6", "Tim Merapi": "#ec4899", "Tim Merbabu": "#10b981",
+      "Tim Prau": "#06b6d4", "Tim Ijen": "#eab308", "Tim Raung": "#f97316", "Tim Argopuro": "#6366f1"
+    };
+
+    let kodeServer = "";
+    let kodeTerverifikasi = false;
+    let statusAkses = { mandiri: true, kelompok: true };
+    let statusGlobal = "idle";
+    let kompetisiMulaiTerakhir = 0;
+    let timDihentikanMap = {};
+    let semuaProgresKelompok = {};
+
+    let layarAktif = "layarMenu";
+    let daftarSoal = [];
+    let indeks = 0;
+    let skor = POIN_AWAL;
+    let benarCount = 0;
+    let porterDipakai = 0;
+    let modeMain = "mandiri";
+    let namaSiswa = "";
+    let namaKelompok = "";
+    let detikBerjalan = 0;
+    let sisaKompetisi = BATAS_KOMPETISI_DETIK;
+    let sisaDetikSoal = BATAS_DETIK_SOAL;
+    let intervalTimer = null;
+    let soalSelesai = false;
+    let sudahCobaLagi = false;
+    let sudahFinish = false;
+
+    function bukaDrawer() {
+      audio.klik();
+      document.getElementById("drawerOverlay").classList.remove("hidden");
+      document.getElementById("drawerMenu").classList.remove("hidden");
+    }
+    function tutupDrawer() {
+      document.getElementById("drawerOverlay").classList.add("hidden");
+      document.getElementById("drawerMenu").classList.add("hidden");
+    }
+
+    document.getElementById("btnBukaDrawer").addEventListener("click", bukaDrawer);
+    document.getElementById("btnTutupDrawer").addEventListener("click", () => { audio.klik(); tutupDrawer(); });
+    document.getElementById("drawerOverlay").addEventListener("click", tutupDrawer);
+
+    document.addEventListener("pointerdown", () => {
+      if (!audio.muted && !audio.bgmAktif && layarAktif !== "layarHasil") {
+        audio.mulaiBGM();
+      }
+    }, { passive: true });
+
+    document.getElementById("btnAudio").addEventListener("click", () => {
+      const muted = audio.toggleMute();
+      document.getElementById("btnAudio").textContent = muted ? "🔇 Musik: OFF" : "🔊 Musik: ON";
+    });
+
+    function tampilkanLayar(idLayar) {
+      tutupDrawer();
+      layarAktif = idLayar;
+      ["layarMenu", "layarMasukMandiri", "layarMasukKelompok", "layarTungguKelompok", "layarCaraBermain", "layarProfil", "layarMateri", "layarGame", "layarHasil"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById(idLayar).classList.remove("hidden");
+
+      const poinPill = document.getElementById("poinPill");
+      if (idLayar === "layarGame" || idLayar === "layarHasil") poinPill.classList.remove("hidden");
+      else poinPill.classList.add("hidden");
+
+      if (idLayar === "layarGame") setTimeout(renderPetaGunung, 30);
+    }
+
+    function formatWaktu(detik) {
+      const d = Math.max(0, Math.floor(detik));
+      const m = String(Math.floor(d / 60)).padStart(2, "0");
+      const s = String(d % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function ubahPoin(selisih) {
+      const hutangSebelumnya = skor < 0 ? Math.abs(skor) : 0;
+      skor = skor + selisih;
+
+      const angkaEl = document.getElementById("angkaPoinPojok");
+      angkaEl.textContent = skor < 0 ? `${skor} (Hutang)` : skor;
+
+      const wadah = document.getElementById("wadahDeltaPoin");
+      const badge = document.createElement("span");
+      badge.className = "poin-delta " + (selisih >= 0 ? "delta-naik" : "delta-turun");
+      if (selisih > 0 && hutangSebelumnya > 0) {
+        badge.textContent = `+${selisih} (Bayar Hutang)`;
+      } else {
+        badge.textContent = selisih >= 0 ? `+${selisih}` : `${selisih}`;
+      }
+      wadah.appendChild(badge);
+      setTimeout(() => badge.remove(), 1300);
+    }
+
+    function perbaruiTombolMenu() {
+      const cekBoleh = (menuAktif) => kodeTerverifikasi && kodeServer !== "" && menuAktif !== false;
+      const setGameBtn = (id, label, warna, boleh) => {
+        const btn = document.getElementById(id);
+        btn.disabled = !boleh;
+        btn.className = boleh ? `btn ${warna}` : "btn btn-kunci";
+        if (!kodeTerverifikasi || kodeServer === "") btn.textContent = `🔒 ${label}`;
+        else if (!boleh) btn.textContent = `🔒 ${label} (Dikunci Guru)`;
+        else btn.textContent = label;
+      };
+      setGameBtn("btnMandiri", "🧭 Bermain Mandiri", "btn-hijau", cekBoleh(statusAkses.mandiri));
+      setGameBtn("btnKelompok", "👥 Bermain Kelompok", "btn-kuning", cekBoleh(statusAkses.kelompok));
+    }
+
+    // Sinkronisasi Kode & Akses
+    onValue(kodeRef, (snap) => {
+      kodeServer = (snap.val() || "").trim().toUpperCase();
+      const inputVal = document.getElementById("inputKodeBermain").value.trim().toUpperCase();
+      const statusEl = document.getElementById("statusKodeSiswa");
+      if (!kodeServer) {
+        kodeTerverifikasi = false;
+        statusEl.textContent = "⏳ Menunggu guru mengeluarkan Kode Bermain.";
+        statusEl.style.color = "#b45309";
+      } else if (kodeTerverifikasi && inputVal !== kodeServer) {
+        kodeTerverifikasi = false;
+        statusEl.textContent = "🔄 Kode telah diperbarui oleh guru. Masukkan kode baru!";
+        statusEl.style.color = "#dc2626";
+      }
+      perbaruiTombolMenu();
+    });
+
+    onValue(aksesRef, (snap) => {
+      statusAkses = snap.val() || { mandiri: true, kelompok: true };
+      perbaruiTombolMenu();
+    });
+
+    // Sinkronisasi Status Global (GO!, Jeda Semua, Hentikan Semua)
+    onValue(statusRef, (snap) => {
+      statusGlobal = snap.val() || "idle";
+      const ovJeda = document.getElementById("overlayJeda");
+
+      if (layarAktif === "layarGame") {
+        if (statusGlobal === "paused") {
+          ovJeda.classList.remove("hidden");
+        } else {
+          ovJeda.classList.add("hidden");
+        }
+        if (statusGlobal === "stopped" && !sudahFinish) {
+          selesaikanPendakian("Dihentikan Guru");
+        }
+      } else {
+        ovJeda.classList.add("hidden");
+        // Jika sedang di Ruang Tunggu Kelompok dan guru klik GO! (status === "running")
+        if (layarAktif === "layarTungguKelompok" && statusGlobal === "running") {
+          mulaiPendakian("kelompok");
+        }
+      }
+    });
+
+    onValue(mulaiRef, (snap) => {
+      const ts = snap.val() || 0;
+      if (ts && ts !== kompetisiMulaiTerakhir) {
+        kompetisiMulaiTerakhir = ts;
+        if (layarAktif === "layarTungguKelompok" && statusGlobal === "running") {
+          mulaiPendakian("kelompok");
+        }
+      }
+    });
+
+    // Sinkronisasi Hentikan Per Kelompok
+    onValue(timHentiRef, (snap) => {
+   timDihentikanMap = snap.val() || {};
+   if (layarAktif === "layarGame" && modeMain === "kelompok" && timDihentikanMap[namaKelompok] && !sudahFinish) {
+     selesaikanPendakian("Tereliminasi");
+   }
+   renderPodiumSiswa();
+ });
+
+    document.getElementById("btnCekKode").addEventListener("click", () => {
+      audio.klik();
+      const ketik = document.getElementById("inputKodeBermain").value.trim().toUpperCase();
+      const statusEl = document.getElementById("statusKodeSiswa");
+      if (!kodeServer) {
+        audio.salah();
+        statusEl.textContent = "❌ Server Guru belum mengeluarkan kode bermain.";
+        statusEl.style.color = "#dc2626";
+        return;
+      }
+      if (ketik === kodeServer) {
+        audio.benar();
+        kodeTerverifikasi = true;
+        statusEl.textContent = `✅ Kode benar (${kodeServer})! Silakan pilih Mode Pendakian di bawah.`;
+        statusEl.style.color = "#059669";
+      } else {
+        audio.salah();
+        kodeTerverifikasi = false;
+        statusEl.textContent = "❌ Kode salah! Minta kode yang benar ke guru.";
+        statusEl.style.color = "#dc2626";
+      }
+      perbaruiTombolMenu();
+    });
+
+    // Progres Kelompok & Daftar Tim Siap di Ruang Tunggu
+    function perbaruiOpsiKelompok() {
+      const select = document.getElementById("pilihKelompok");
+      if (!select) return;
+      Array.from(select.options).forEach((opt, i) => {
+        const tim = opt.value;
+        const sudahDipakai = Boolean(semuaProgresKelompok[tim]) && !(layarAktif === "layarTungguKelompok" && tim === namaKelompok);
+        opt.disabled = sudahDipakai;
+        opt.textContent = sudahDipakai ? `${i + 1}. ${tim} (Sudah Dipilih)` : `${i + 1}. ${tim}`;
+      });
+      // Jika pilihan aktif ternyata sudah diambil tim lain, pindah otomatis ke tim yang masih kosong
+      if (select.selectedOptions[0] && select.selectedOptions[0].disabled) {
+        const tersedia = Array.from(select.options).find(o => !o.disabled);
+        if (tersedia) select.value = tersedia.value;
+      }
+    }
+
+    onValue(progresRef, (snap) => {
+      semuaProgresKelompok = snap.val() || {};
+      perbaruiOpsiKelompok();
+      if (layarAktif === "layarTungguKelompok") {
+        const siapEl = document.getElementById("daftarTimSiap");
+        const tims = Object.keys(semuaProgresKelompok);
+        siapEl.innerHTML = tims.length === 0
+          ? '<span style="font-size:12px; color:#64748b;">Belum ada tim masuk.</span>'
+          : tims.map(t => `<span class="chip-tim-siap" style="background:${WARNA_TIM[t] || '#0ea5e9'};">${t}</span>`).join("");
+      }
+      if (modeMain === "kelompok" && layarAktif === "layarGame") {
+        renderPetaGunung();
+      }
+    });
+
+    function renderPetaGunung() {
+      const canvas = document.getElementById("canvasGunung");
+      if (modeMain === "mandiri") {
+        const progresSaya = daftarSoal.length ? indeks / daftarSoal.length : 0;
+        gambarGunungPendaki(canvas, [
+          { nama: namaSiswa || "Aku", progres: progresSaya, warna: "#10b981", isSaya: true }
+        ]);
+      } else {
+        const daftar = Object.entries(semuaProgresKelompok).map(([tim, info]) => ({
+          nama: tim,
+          progres: info.progres || 0,
+          warna: WARNA_TIM[tim] || "#0ea5e9",
+          isSaya: tim === namaKelompok
+        }));
+        gambarGunungPendaki(canvas, daftar);
+      }
+    }
+    window.addEventListener("resize", () => { if (layarAktif === "layarGame") renderPetaGunung(); });
+
+    function gelarApresiasi(i, status) {
+      if (status && status !== "Finish") return `⛰️ ${status} • Terima kasih sudah berjuang!`;
+      if (i === 0) return "🥇 Juara 1 • Sang Penakluk Puncak";
+      if (i === 1) return "🥈 Juara 2 • Pendaki Elit Nusantara";
+      if (i === 2) return "🥉 Juara 3 • Pendaki Tangguh Podium";
+      return "🏅 Apresiasi Penakluk Puncak • Tim Pantang Menyerah!";
+    }
+
+    let dataSkorKelompokSiswa = {};
+
+ function renderPodiumSiswa() {
+   const terbaik = {};
+   Object.values(dataSkorKelompokSiswa).forEach(item => {
+     const tim = item.kelompok;
+     const kenaElim = Boolean(item.eliminasi) || item.status === "Tereliminasi" || Boolean(timDihentikanMap[tim]);
+     const catatan = { ...item, eliminasi: kenaElim, status: kenaElim ? "Tereliminasi" : item.status };
+     if (!terbaik[tim] || catatan.eliminasi || (!terbaik[tim].eliminasi && (catatan.skor > terbaik[tim].skor ||
+         (catatan.skor === terbaik[tim].skor && catatan.waktu < terbaik[tim].waktu)))) {
+       terbaik[tim] = catatan;
+     }
+   });
+
+   const semua = Object.values(terbaik);
+   const layakPodium = semua.filter(g => !g.eliminasi).sort((a, b) => b.skor - a.skor || a.waktu - b.waktu);
+   const tereliminasi = semua.filter(g => g.eliminasi);
+   const t1 = layakPodium[0], t2 = layakPodium[1], t3 = layakPodium[2];
+
+   document.getElementById("podiumSiswa").innerHTML = `
+     <div class="podium-box juara-2">🥈 Juara 2<br>${t2 ? t2.kelompok : "-"}<br>${t2 ? t2.skor + " pt" : ""}</div>
+     <div class="podium-box juara-1">🥇 Juara 1<br>${t1 ? t1.kelompok : "-"}<br>${t1 ? t1.skor + " pt" : ""}</div>
+     <div class="podium-box juara-3">🥉 Juara 3<br>${t3 ? t3.kelompok : "-"}<br>${t3 ? t3.skor + " pt" : ""}</div>
+   `;
+
+   const daftarEl = document.getElementById("daftarApresiasiSiswa");
+   if (semua.length === 0) {
+     daftarEl.innerHTML = '<p style="color:#64748b; font-size:13px;">Menunggu kelompok menyelesaikan pendakian...</p>';
+   } else {
+     const htmlLayak = layakPodium.map((g, i) => `
+       <div class="baris-skor" style="${g.kelompok === namaKelompok ? 'border:2px solid #10b981; background:#ecfdf5;' : ''}">
+         <div style="text-align:left;">
+           <strong>#${i + 1} ${g.kelompok}</strong><br>
+           <span style="font-size:12px; color:#065f46; font-weight:700;">${gelarApresiasi(i, g.status)}</span>
+         </div>
+         <div style="text-align:right;">
+           <strong style="color:#d97706;">${g.skor} pt</strong><br>
+           <span style="font-size:11px; color:#475569;">Pos ${g.posAkhir || 4} • ${g.benar}/${g.total} benar • ${formatWaktu(g.waktu)}</span>
+         </div>
+       </div>
+     `).join("");
+
+     const htmlElim = tereliminasi.map(g => `
+       <div class="baris-skor" style="background:#fee2e2; border-color:#f87171;">
+         <div style="text-align:left;">
+           <strong style="color:#991b1b;">🚫 ${g.kelompok}</strong><br>
+           <span style="font-size:12px; color:#b91c1c; font-weight:800;">TERELIMINASI (Dihentikan Guru)</span>
+         </div>
+         <div style="text-align:right; color:#991b1b; font-size:11px; font-weight:700;">Diskualifikasi</div>
+       </div>
+     `).join("");
+
+     daftarEl.innerHTML = htmlLayak + htmlElim;
+   }
+ }
+
+ onValue(skorKelompokRef, (snap) => {
+   dataSkorKelompokSiswa = snap.val() || {};
+   renderPodiumSiswa();
+ });
+
+    // Navigasi Menu & Form Terpisah Mandiri vs Kelompok
+    document.getElementById("btnMateri").addEventListener("click", () => { audio.klik(); tampilkanLayar("layarMateri"); });
+    document.getElementById("btnCaraBermain").addEventListener("click", () => { audio.klik(); tampilkanLayar("layarCaraBermain"); });
+    document.getElementById("btnProfil").addEventListener("click", () => { audio.klik(); tampilkanLayar("layarProfil"); });
+    document.getElementById("btnDrawerBeranda").addEventListener("click", () => { audio.klik(); tampilkanLayar("layarMenu"); });
+    document.getElementById("btnKembaliDariMateri").addEventListener("click", () => { audio.klik(); tampilkanLayar("layarMenu"); });
+    document.getElementById("btnKembaliDariCara").addEventListener("click", () => { audio.klik(); tampilkanLayar("layarMenu"); });
+    document.getElementById("btnKembaliDariProfil").addEventListener("click", () => { audio.klik(); tampilkanLayar("layarMenu"); });
+    document.getElementById("btnBatalMandiri").addEventListener("click", () => { audio.klik(); tampilkanLayar("layarMenu"); });
+    document.getElementById("btnBatalKelompok").addEventListener("click", () => { audio.klik(); tampilkanLayar("layarMenu"); });
+    document.getElementById("btnKeluarTunggu").addEventListener("click", () => {
+      audio.klik();
+      if (namaKelompok) remove(ref(db, "progres_kelompok/" + namaKelompok));
+      tampilkanLayar("layarMasukKelompok");
+    });
+    document.getElementById("btnSelesaiKembali").addEventListener("click", () => {
+      audio.klik();
+      audio.hentikanSemuaMusik();
+      audio.mulaiBGM();
+      tampilkanLayar("layarMenu");
+    });
+
+    document.getElementById("btnMandiri").addEventListener("click", () => { audio.klik(); tampilkanLayar("layarMasukMandiri"); });
+    document.getElementById("btnKelompok").addEventListener("click", () => { audio.klik(); tampilkanLayar("layarMasukKelompok"); });
+
+    // Mulai Mandiri (cukup isi nama)
+    document.getElementById("btnMulaiMandiri").addEventListener("click", () => {
+      audio.klik();
+      namaSiswa = document.getElementById("inputNamaMandiri").value.trim();
+      if (!namaSiswa) {
+        audio.salah();
+        alert("Silakan isi Nama Pendaki terlebih dahulu!");
+        return;
+      }
+      mulaiPendakian("mandiri");
+    });
+
+    // Masuk Ruang Tunggu Kelompok (cukup pilih tim)
+    document.getElementById("btnMasukTunggu").addEventListener("click", () => {
+      audio.klik();
+      namaKelompok = document.getElementById("pilihKelompok").value;
+      if (semuaProgresKelompok[namaKelompok]) {
+        audio.salah();
+        alert(`Kelompok ${namaKelompok} sudah dipilih tim lain! Silakan pilih kelompok yang masih tersedia.`);
+        return;
+      }
+      if (timDihentikanMap[namaKelompok]) {
+        audio.salah();
+        alert(`Kelompok ${namaKelompok} sedang dihentikan oleh Server Guru.`);
+        return;
+      }
+      document.getElementById("labelTimTunggu").textContent = `Tim Kamu: ${namaKelompok}`;
+      set(ref(db, "progres_kelompok/" + namaKelompok), {
+        progres: 0.02, pos: 1, skor: POIN_AWAL, status: "Siap (Menunggu GO!)"
+      });
+      tampilkanLayar("layarTungguKelompok");
+      if (statusGlobal === "running") {
+        mulaiPendakian("kelompok");
+      }
+    });
+
+    function kirimProgresKelompok(progresNilai, statusTeks = "") {
+      if (modeMain !== "kelompok") return;
+      const posSekarang = daftarSoal[indeks] ? daftarSoal[indeks].pos : 4;
+      set(ref(db, "progres_kelompok/" + namaKelompok), {
+        progres: progresNilai,
+        pos: posSekarang,
+        skor: skor,
+        status: statusTeks || `Pos ${posSekarang} • ${skor} pt`
+      });
+    }
+
+    function mulaiPendakian(mode) {
+      modeMain = mode;
+      daftarSoal = buatSoalPendakian();
+      indeks = 0;
+      skor = POIN_AWAL;
+      benarCount = 0;
+      porterDipakai = 0;
+      detikBerjalan = 0;
+      sisaKompetisi = BATAS_KOMPETISI_DETIK;
+      sudahFinish = false;
+      document.getElementById("angkaPoinPojok").textContent = POIN_AWAL;
+
+      document.getElementById("infoMode").textContent = mode === "kelompok"
+        ? `👥 ${namaKelompok}`
+        : `🧭 ${namaSiswa}`;
+
+      clearInterval(intervalTimer);
+      intervalTimer = setInterval(() => {
+        // Jika Server sedang menjeda seluruh permainan, tahan semua timer
+        if (statusGlobal === "paused" || sudahFinish) return;
+
+        detikBerjalan += 1;
+        if (modeMain === "kelompok") {
+          sisaKompetisi -= 1;
+          document.getElementById("infoWaktu").textContent = "⏳ Sisa 30m: " + formatWaktu(sisaKompetisi);
+          if (sisaKompetisi <= 0) {
+            selesaikanPendakian("Waktu 30 Menit Habis");
+            return;
+          }
+        } else {
+          document.getElementById("infoWaktu").textContent = "⏱️ Total: " + formatWaktu(detikBerjalan);
+        }
+
+        if (!soalSelesai) {
+          sisaDetikSoal -= 1;
+          perbaruiTampilanTimerSoal();
+          if (sisaDetikSoal <= 0) {
+            tanganiWaktuSoalHabis();
+          }
+        }
+      }, 1000);
+
+      kirimProgresKelompok(0.03);
+      audio.naikPos();
+      audio.mulaiBGM();
+      tampilkanLayar("layarGame");
+      tampilkanSoal();
+    }
+
+    function perbaruiTampilanTimerSoal() {
+      const badge = document.getElementById("timerSoalBadge");
+      const sisa = Math.max(0, sisaDetikSoal);
+      const bolehJawab = sisa <= 30;
+
+      if (!soalSelesai) {
+        if (!bolehJawab) {
+          const tunggu = sisa - 30;
+          badge.innerHTML = `📖 Hitung dulu (${tunggu} dtk) • Sisa: <span id="angkaSisaDetik">${sisa}</span> dtk`;
+          badge.classList.remove("kritis");
+        } else {
+          if (sisa === 30) audio.klik();
+          badge.innerHTML = `✅ Silakan Jawab! • Sisa: <span id="angkaSisaDetik">${sisa}</span> dtk`;
+          if (sisa <= 10) badge.classList.add("kritis");
+          else badge.classList.remove("kritis");
+        }
+
+        // Kunci tombol A-D sebelum detik ke-30, buka otomatis saat detik ke-30
+        document.querySelectorAll(".btn-opsi").forEach(b => {
+          b.disabled = !bolehJawab;
+          b.style.opacity = bolehJawab ? "1" : "0.55";
+          b.style.cursor = bolehJawab ? "pointer" : "not-allowed";
+        });
+      }
+    }
+
+    function tampilkanSoal() {
+      const s = daftarSoal[indeks];
+      const tarif = BIAYA_PORTER[s.pos] || 100;
+      soalSelesai = false;
+      sudahCobaLagi = false;
+      sisaDetikSoal = BATAS_DETIK_SOAL;
+      perbaruiTampilanTimerSoal();
+
+      // Ringkas sesuai permintaan: "Pos 1 : Soal 1 dari 30"
+      document.getElementById("labelNomor").textContent = `Pos ${s.pos} : Soal ${indeks + 1} dari ${daftarSoal.length}`;
+      document.getElementById("teksSoal").textContent = s.tanya;
+
+      document.getElementById("kotakFeedback").classList.add("hidden");
+      document.getElementById("teksBahas").classList.add("hidden");
+      document.getElementById("opsiGagalWrap").classList.add("hidden");
+      document.getElementById("btnLanjut").classList.add("hidden");
+
+      const wadah = document.getElementById("wadahOpsi");
+      wadah.innerHTML = "";
+      const huruf = ["A", "B", "C", "D"];
+
+      s.opsi.forEach((teksOpsi, i) => {
+        const btn = document.createElement("button");
+        btn.className = "btn-opsi";
+        btn.textContent = `${huruf[i]}. ${teksOpsi}`;
+        btn.addEventListener("click", () => cekJawaban(i));
+        wadah.appendChild(btn);
+      });
+
+      renderPetaGunung();
+      perbaruiTampilanTimerSoal();
+    }
+
+    function kunciSemuaOpsi() {
+      document.querySelectorAll(".btn-opsi").forEach(b => { b.disabled = true; });
+    }
+
+function cekJawaban(pilihan) {
+      if (soalSelesai || statusGlobal === "paused" || sisaDetikSoal > 30) return;
+      soalSelesai = true;
+      const s = daftarSoal[indeks];
+      const penalti = BIAYA_PORTER[s.pos] || 100;
+      const dapat = POIN_BENAR[s.pos] || 130;
+      const semuaBtn = document.querySelectorAll(".btn-opsi");
+      kunciSemuaOpsi();
+
+      const fb = document.getElementById("teksFeedback");
+      const bahasEl = document.getElementById("teksBahas");
+      const huruf = ["A", "B", "C", "D"];
+
+      if (pilihan === s.benar) {
+        semuaBtn[pilihan].classList.add("opsi-benar");
+        const hutangLama = skor < 0 ? Math.abs(skor) : 0;
+        ubahPoin(dapat);
+        benarCount += 1;
+        audio.benar();
+
+        fb.textContent = hutangLama > 0
+          ? `✅ Benar! +${dapat} poin (otomatis digunakan untuk membayar hutang poin).`
+          : `✅ Benar! +${dapat} poin untuk Pos ${s.pos}.`;
+        fb.style.color = "#059669";
+        bahasEl.textContent = "Pembahasan: " + s.bahas;
+        bahasEl.classList.remove("hidden");
+
+        document.getElementById("opsiGagalWrap").classList.add("hidden");
+        document.getElementById("btnLanjut").classList.remove("hidden");
+      } else if (!sudahCobaLagi && sisaDetikSoal > 0) {
+        // Salah pertama: masih ada 1× kesempatan Coba Lagi (tanpa kunci jawaban)
+        semuaBtn[pilihan].classList.add("opsi-salah");
+        audio.salah();
+
+        fb.textContent = "❌ Jawaban belum tepat! Kamu masih memiliki 1 kali kesempatan Coba Lagi dengan sisa waktu yang ada.";
+        fb.style.color = "#dc2626";
+        bahasEl.classList.add("hidden");
+
+        document.getElementById("opsiGagalWrap").classList.remove("hidden");
+        document.getElementById("btnLanjut").classList.add("hidden");
+      } else {
+        // Salah kedua (kesempatan habis): potong poin, tampilkan kunci & pembahasan, lanjut
+        semuaBtn[pilihan].classList.add("opsi-salah");
+        semuaBtn[s.benar].classList.add("opsi-benar");
+        porterDipakai += 1;
+        ubahPoin(-penalti);
+        audio.salah();
+
+        const infoHutang = skor < 0 ? ` (Hutang poin: ${Math.abs(skor)})` : "";
+        fb.textContent = `❌ Kesempatan Coba Lagi habis (-${penalti} poin${infoHutang}). Kunci Jawaban: ${huruf[s.benar]}. ${s.opsi[s.benar]}`;
+        fb.style.color = "#dc2626";
+        bahasEl.textContent = "Pembahasan: " + s.bahas;
+        bahasEl.classList.remove("hidden");
+
+        document.getElementById("opsiGagalWrap").classList.add("hidden");
+        document.getElementById("btnLanjut").classList.remove("hidden");
+      }
+      document.getElementById("kotakFeedback").classList.remove("hidden");
+    }
+
+    function tanganiWaktuSoalHabis() {
+      if (soalSelesai) return;
+      soalSelesai = true;
+      kunciSemuaOpsi();
+      const s = daftarSoal[indeks];
+      const tarif = BIAYA_PORTER[s.pos] || 100;
+      audio.salah();
+
+      // Waktu habis -> potong poin (jika tidak cukup menjadi hutang poin) & otomatis lanjut soal
+      porterDipakai += 1;
+      ubahPoin(-tarif);
+
+      const fb = document.getElementById("teksFeedback");
+      const infoHutang = skor < 0 ? ` (Hutang poin saat ini: ${Math.abs(skor)})` : "";
+      fb.textContent = `⌛ Waktu 1 menit habis! Poin berkurang -${tarif}${infoHutang}, otomatis lanjut ke soal berikutnya...`;
+      fb.style.color = "#b45309";
+
+      document.getElementById("teksBahas").classList.add("hidden");
+      document.getElementById("opsiGagalWrap").classList.add("hidden");
+      document.getElementById("btnLanjut").classList.add("hidden");
+      document.getElementById("kotakFeedback").classList.remove("hidden");
+
+      setTimeout(() => {
+        if (!sudahFinish) lanjutSoalBerikutnya();
+      }, 1300);
+    }
+
+    document.getElementById("btnCobaLagi").addEventListener("click", () => {
+   audio.klik();
+   if (sisaDetikSoal <= 0 || sudahCobaLagi) {
+     tanganiWaktuSoalHabis();
+     return;
+   }
+   sudahCobaLagi = true;
+   soalSelesai = false;
+   document.getElementById("kotakFeedback").classList.add("hidden");
+   document.getElementById("opsiGagalWrap").classList.add("hidden");
+   document.querySelectorAll(".btn-opsi").forEach(b => {
+     b.disabled = false;
+     b.classList.remove("opsi-salah");
+     b.style.opacity = "1";
+     b.style.cursor = "pointer";
+   });
+   perbaruiTampilanTimerSoal();
+ });
+
+    // Tombol Menyerah di tengah pendakian
+    document.getElementById("btnMenyerah").addEventListener("click", () => {
+      audio.klik();
+      if (confirm("Yakin ingin menyerah dan mengakhiri pendakian di titik ini?")) {
+        const posSk = daftarSoal[indeks] ? daftarSoal[indeks].pos : 1;
+        selesaikanPendakian(`Menyerah di Pos ${posSk}`);
+      }
+    });
+
+    function lanjutSoalBerikutnya() {
+      const progresBaru = (indeks + 1) / daftarSoal.length;
+      kirimProgresKelompok(progresBaru);
+
+      if (indeks < daftarSoal.length - 1) {
+        const posLama = daftarSoal[indeks].pos;
+        indeks += 1;
+        const posBaru = daftarSoal[indeks].pos;
+        if (posBaru > posLama) audio.naikPos();
+        else audio.klik();
+        tampilkanSoal();
+      } else {
+        selesaikanPendakian("Finish");
+      }
+    }
+
+    document.getElementById("btnLanjut").addEventListener("click", lanjutSoalBerikutnya);
+
+function selesaikanPendakian(statusAkhir) {
+      if (sudahFinish) return;
+      sudahFinish = true;
+      clearInterval(intervalTimer);
+      document.getElementById("overlayJeda").classList.add("hidden");
+
+      const kenaEliminasi = statusAkhir === "Tereliminasi";
+      const posAkhir = statusAkhir === "Finish" ? 4 : (daftarSoal[indeks] ? daftarSoal[indeks].pos : 1);
+      const progresAkhir = statusAkhir === "Finish" ? 1 : (indeks / daftarSoal.length);
+      const totalDetik = Math.max(1, detikBerjalan);
+
+      const labelProgres = kenaEliminasi
+        ? "🚫 Tereliminasi"
+        : (statusAkhir === "Finish" ? `🚩 Finish (${skor} pt)` : `${statusAkhir} (${skor} pt)`);
+      kirimProgresKelompok(progresAkhir, labelProgres);
+
+      if (modeMain === "kelompok") {
+        push(skorKelompokRef, {
+          kelompok: namaKelompok,
+          skor: skor,
+          benar: benarCount,
+          porter: porterDipakai,
+          posAkhir: posAkhir,
+          status: statusAkhir,
+          eliminasi: kenaEliminasi,
+          total: daftarSoal.length,
+          waktu: totalDetik
+        });
+        document.getElementById("bagianPodiumSiswa").classList.remove("hidden");
+      } else {
+        push(skorMandiriRef, {
+          nama: namaSiswa,
+          skor: skor,
+          benar: benarCount,
+          porter: porterDipakai,
+          posAkhir: posAkhir,
+          status: statusAkhir,
+          total: daftarSoal.length,
+          waktu: totalDetik
+        });
+        document.getElementById("bagianPodiumSiswa").classList.add("hidden");
+      }
+
+      document.getElementById("judulHasil").textContent = kenaEliminasi
+        ? "🚫 Tim Kamu Tereliminasi (Dihentikan Guru)"
+        : (statusAkhir === "Finish"
+            ? "🚩 Selamat! Kamu Berhasil Mencapai Puncak!"
+            : `⛰️ Pendakian Selesai (${statusAkhir})`);
+
+      document.getElementById("ikonHasilPuncak").textContent = kenaEliminasi ? "🚫" : (statusAkhir === "Finish" ? "🏆" : "⛰️");
+      document.getElementById("subBadgeHasil").textContent = `⛰️ Posisi Terakhir: Pos ${posAkhir} • ${modeMain === "kelompok" ? namaKelompok : namaSiswa}`;
+      document.getElementById("statSkorAkhir").textContent = skor < 0 ? `${skor} (Hutang)` : `${skor} pt`;
+      document.getElementById("statBenarMandiri").textContent = `${benarCount}/${daftarSoal.length}`;
+      document.getElementById("statPorter").textContent = `${porterDipakai}×`;
+      document.getElementById("statWaktuAkhir").textContent = formatWaktu(totalDetik);
+
+      const cardApresiasi = document.getElementById("kotakApresiasiPribadi");
+      cardApresiasi.classList.remove("hidden");
+      const identitas = modeMain === "kelompok" ? namaKelompok : namaSiswa;
+
+      if (kenaEliminasi) {
+        cardApresiasi.style.background = "#fee2e2";
+        cardApresiasi.style.borderColor = "#f87171";
+        cardApresiasi.innerHTML = `<strong>🚫 Status: TERELIMINASI</strong><br>Tim <strong>${identitas}</strong> dihentikan oleh Server Guru sehingga didiskualifikasi dan tidak masuk perhitungan Podium Juara.`;
+      } else {
+        cardApresiasi.style.background = "";
+        cardApresiasi.style.borderColor = "";
+        cardApresiasi.innerHTML = statusAkhir === "Finish"
+          ? `<strong>🎖️ Sertifikat Apresiasi Penakluk Puncak:</strong><br>Luar biasa <strong>${identitas}</strong>! Kamu telah menuntaskan seluruh 4 Pos pendakian hingga garis finish dengan semangat pantang menyerah!`
+          : `<strong>🎖️ Apresiasi Perjuangan Pendaki:</strong><br>Terima kasih <strong>${identitas}</strong>! Kamu sudah berusaha sampai <strong>Pos ${posAkhir}</strong>. Terus berlatih agar di pendakian berikutnya bisa menaklukkan Puncak!`;
+      }
+
+      tampilkanLayar("layarHasil");
+      if (statusAkhir === "Finish") {
+        audio.finish();
+        if (typeof confetti === "function") confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
+      } else if (kenaEliminasi) {
+        audio.salah();
+      }
+    }
+
+    // ================= LOGIN SERVER (1 WEB -> 2 LAYAR BELAH) =================
+    const KODE_MUTLAK_SERVER = "NANA-SERVER-DIGI-BARET"; // Ganti dengan kode rahasia pilihanmu sendiri!
+
+    // Sembunyikan tombol login server jika sedang berada di dalam frame layar kanan
+    if (window.location.search.includes("preview=1")) {
+      const ft = document.getElementById("footerLoginServer");
+      if (ft) ft.classList.add("hidden");
+    }
+
+    const modalServer = document.getElementById("modalLoginServer");
+    const inputKodeMutlak = document.getElementById("inputKodeMutlak");
+    const pesanErrorServer = document.getElementById("pesanErrorServer");
+
+    document.getElementById("btnBukaLoginServer").addEventListener("click", () => {
+      audio.klik();
+      inputKodeMutlak.value = "";
+      pesanErrorServer.textContent = "";
+      modalServer.classList.remove("hidden");
+      inputKodeMutlak.focus();
+    });
+
+    document.getElementById("btnBatalLoginServer").addEventListener("click", () => {
+      audio.klik();
+      modalServer.classList.add("hidden");
+    });
+
+    function prosesLoginServer() {
+      const ketik = inputKodeMutlak.value.trim();
+      if (ketik === KODE_MUTLAK_SERVER) {
+        audio.benar();
+        audio.hentikanSemuaMusik();
+        modalServer.classList.add("hidden");
+        document.getElementById("frameServer").src = "server.html";
+        document.getElementById("frameSiswa").src = "index.html?preview=1";
+        document.getElementById("modeDuaLayar").classList.remove("hidden");
+      } else {
+        audio.salah();
+        pesanErrorServer.textContent = "❌ Kode mutlak server salah! Akses ditolak.";
+      }
+    }
+
+    document.getElementById("btnMasukServer").addEventListener("click", prosesLoginServer);
+    inputKodeMutlak.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") prosesLoginServer();
+    });
+
+    document.getElementById("btnKeluarDuaLayar").addEventListener("click", () => {
+      audio.klik();
+      document.getElementById("modeDuaLayar").classList.add("hidden");
+      document.getElementById("frameServer").src = "about:blank";
+      document.getElementById("frameSiswa").src = "about:blank";
+    });
+  </script>
+</body>
+</html>
