@@ -741,25 +741,28 @@ function acak(arr) {
 
 // Menyusun paket 30 soal acak unik setiap pendaki/kelompok:
 // Pos 1 = 10 Mudah, Pos 2 = 8 Sedang, Pos 3 = 6 Sulit, Pos 4 = 6 Acak (2 Mudah + 2 Sedang + 2 Sulit)
-export function buatSoalPendakian() {
-  const terpakai = new Set();
+// Memisahkan 10 soal pertama khusus Mandiri dan 10 soal terakhir khusus Kelompok
+// Urutan tetap diacak berbeda untuk setiap siswa / kelompok (total 30 soal unik per sesi)
+export function buatSoalPendakian(mode = "mandiri") {
+  const mulai = mode === "kelompok" ? 10 : 0;
+  const akhir = mode === "kelompok" ? 20 : 10;
 
-  const ambilPos = (kunciPos, jumlah, level, poin, posTujuan = Number(kunciPos)) => {
-    const kandidat = BANK_SOAL[kunciPos].filter(s => !terpakai.has(s.id));
-    const terpilih = acak(kandidat).slice(0, jumlah);
-    terpilih.forEach(s => terpakai.add(s.id));
-    return terpilih.map(s => ({ ...s, pos: posTujuan, level, poin }));
-  };
+  // Ambil 10 soal khusus mode ini lalu acak urutannya
+  const poolMudah = acak(BANK_SOAL["1"].slice(mulai, akhir));
+  const poolSedang = acak(BANK_SOAL["2"].slice(mulai, akhir));
+  const poolSulit = acak(BANK_SOAL["3"].slice(mulai, akhir));
 
-  const pos1 = ambilPos("1", 10, "Mudah", 100, 1);
-  const pos2 = ambilPos("2", 8, "Sedang", 150, 2);
-  const pos3 = ambilPos("3", 6, "Sulit", 200, 3);
+  // Pos 1 (8 Mudah), Pos 2 (8 Sedang), Pos 3 (8 Sulit)
+  const pos1 = poolMudah.slice(0, 8).map(s => ({ ...s, pos: 1, level: "Mudah", poin: 130 }));
+  const pos2 = poolSedang.slice(0, 8).map(s => ({ ...s, pos: 2, level: "Sedang", poin: 181 }));
+  const pos3 = poolSulit.slice(0, 8).map(s => ({ ...s, pos: 3, level: "Sulit", poin: 233 }));
 
-  // Pos 4: tepat 2 Mudah + 2 Sedang + 2 Sulit yang belum keluar di Pos 1-3, lalu diacak urutannya
-  const pos4Mudah = ambilPos("1", 2, "Acak (Mudah)", 250, 4);
-  const pos4Sedang = ambilPos("2", 2, "Acak (Sedang)", 250, 4);
-  const pos4Sulit = ambilPos("3", 2, "Acak (Sulit)", 250, 4);
-  const pos4 = acak([...pos4Mudah, ...pos4Sedang, ...pos4Sulit]);
+  // Pos 4 (6 Acak: sisa 2 Mudah + 2 Sedang + 2 Sulit, lalu diacak urutannya)
+  const pos4 = acak([
+    ...poolMudah.slice(8, 10).map(s => ({ ...s, pos: 4, level: "Acak (Mudah)", poin: 286 })),
+    ...poolSedang.slice(8, 10).map(s => ({ ...s, pos: 4, level: "Acak (Sedang)", poin: 286 })),
+    ...poolSulit.slice(8, 10).map(s => ({ ...s, pos: 4, level: "Acak (Sulit)", poin: 286 }))
+  ]);
 
   return [...pos1, ...pos2, ...pos3, ...pos4];
 }

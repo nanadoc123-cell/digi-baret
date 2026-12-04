@@ -180,7 +180,7 @@
       <div class="aturan-box" style="border-left-color:#0ea5e9;">
         <h4>2. Rute 4 Pos (30 Soal Acak)</h4>
         <ul>
-          <li><strong>Pos 1:</strong> 10 soal Mudah • <strong>Pos 2:</strong> 8 soal Sedang • <strong>Pos 3:</strong> 6 soal Sulit • <strong>Pos 4:</strong> 6 soal Acak (2 Mudah, 2 Sedang, 2 Sulit).</li>
+          <li>Terdapat <strong>30 soal acak</strong> yang terdiri atas <strong>10 soal Mudah</strong>, <strong>10 soal Sedang</strong>, dan <strong>10 soal Sulit</strong> yang terbagi ke dalam 4 Pos pendakian (soal mode Mandiri dan Kelompok berbeda).</li>
           <li>Setiap pendaki/kelompok mendapatkan urutan soal acak yang berbeda-beda.</li>
           <li>Setiap soal diberi waktu <strong>1 menit (60 detik)</strong>. Khusus kompetisi kelompok, total waktu dibatasi <strong>30 menit</strong>.</li>
         </ul>
@@ -871,7 +871,7 @@
 
     function mulaiPendakian(mode) {
       modeMain = mode;
-      daftarSoal = buatSoalPendakian();
+      daftarSoal = buatSoalPendakian(mode);
       indeks = 0;
       skor = POIN_AWAL;
       benarCount = 0;
