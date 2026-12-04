@@ -743,14 +743,16 @@ function acak(arr) {
 // Pos 1 = 10 Mudah, Pos 2 = 8 Sedang, Pos 3 = 6 Sulit, Pos 4 = 6 Acak (2 Mudah + 2 Sedang + 2 Sulit)
 // Memisahkan 10 soal pertama khusus Mandiri dan 10 soal terakhir khusus Kelompok
 // Urutan tetap diacak berbeda untuk setiap siswa / kelompok (total 30 soal unik per sesi)
+// Memisahkan soal Mandiri (nomor ganjil) dan Kelompok (nomor genap)
+// Keduanya 100% berbeda, tapi sama-sama berisi campuran seimbang Aritmatika & Geometri!
 export function buatSoalPendakian(mode = "mandiri") {
-  const mulai = mode === "kelompok" ? 10 : 0;
-  const akhir = mode === "kelompok" ? 20 : 10;
+  const pilihMode = (daftar) =>
+    daftar.filter((_, idx) => (mode === "kelompok" ? idx % 2 === 1 : idx % 2 === 0));
 
-  // Ambil 10 soal khusus mode ini lalu acak urutannya
-  const poolMudah = acak(BANK_SOAL["1"].slice(mulai, akhir));
-  const poolSedang = acak(BANK_SOAL["2"].slice(mulai, akhir));
-  const poolSulit = acak(BANK_SOAL["3"].slice(mulai, akhir));
+  // Ambil 10 soal (5 Aritmatika + 5 Geometri) khusus mode ini, lalu acak urutannya
+  const poolMudah = acak(pilihMode(BANK_SOAL["1"]));
+  const poolSedang = acak(pilihMode(BANK_SOAL["2"]));
+  const poolSulit = acak(pilihMode(BANK_SOAL["3"]));
 
   // Pos 1 (8 Mudah), Pos 2 (8 Sedang), Pos 3 (8 Sulit)
   const pos1 = poolMudah.slice(0, 8).map(s => ({ ...s, pos: 1, level: "Mudah", poin: 130 }));
