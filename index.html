@@ -1190,7 +1190,27 @@ function selesaikanPendakian(statusAkhir) {
           ? `<strong>🎖️ Sertifikat Apresiasi Penakluk Puncak:</strong><br>Luar biasa <strong>${identitas}</strong>! Kamu telah menuntaskan seluruh 4 Pos pendakian hingga garis finish dengan semangat pantang menyerah!`
           : `<strong>🎖️ Apresiasi Perjuangan Pendaki:</strong><br>Terima kasih <strong>${identitas}</strong>! Kamu sudah berusaha sampai <strong>Pos ${posAkhir}</strong>. Terus berlatih agar di pendakian berikutnya bisa menaklukkan Puncak!`;
       }
-
+// Kirim otomatis ke Google Sheets (otomatis terpisah tab per Kode Bermain)
+      const URL_GOOGLE_SHEETS = "https://script.google.com/macros/s/AKfycbyIaR52-_VS9tFG_0FKgPJw7OW0ImhLathBvrRlru-BscuIU3PKwwamdcGKSC-v4dHi/exec";
+      if (URL_GOOGLE_SHEETS.startsWith("https://")) {
+        fetch(URL_GOOGLE_SHEETS, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kode: kodeServer || "UMUM",
+            mode: modeMain === "kelompok" ? "Kelompok" : "Mandiri",
+            identitas: modeMain === "kelompok" ? namaKelompok : namaSiswa,
+            skor: skor,
+            benar: benarCount,
+            total: daftarSoal.length,
+            salahTimeout: porterDipakai,
+            posAkhir: posAkhir,
+            waktu: totalDetik,
+            status: statusAkhir
+          })
+        }).catch(() => {});
+      }
       tampilkanLayar("layarHasil");
       if (statusAkhir === "Finish") {
         audio.finish();
