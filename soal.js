@@ -745,26 +745,35 @@ function acak(arr) {
 // Urutan tetap diacak berbeda untuk setiap siswa / kelompok (total 30 soal unik per sesi)
 // Memisahkan soal Mandiri (nomor ganjil) dan Kelompok (nomor genap)
 // Keduanya 100% berbeda, tapi sama-sama berisi campuran seimbang Aritmatika & Geometri!
+// Mandiri: 15 soal acak (Pos 1: 4M, Pos 2: 4S, Pos 3: 4H, Pos 4: 3 Acak [1M, 1S, 1H])
+// Kelompok: 30 soal acak (Pos 1: 8M, Pos 2: 8S, Pos 3: 8H, Pos 4: 6 Acak [2M, 2S, 2H])
 export function buatSoalPendakian(mode = "mandiri") {
   const pilihMode = (daftar) =>
     daftar.filter((_, idx) => (mode === "kelompok" ? idx % 2 === 1 : idx % 2 === 0));
 
-  // Ambil 10 soal (5 Aritmatika + 5 Geometri) khusus mode ini, lalu acak urutannya
   const poolMudah = acak(pilihMode(BANK_SOAL["1"]));
   const poolSedang = acak(pilihMode(BANK_SOAL["2"]));
   const poolSulit = acak(pilihMode(BANK_SOAL["3"]));
 
-  // Pos 1 (8 Mudah), Pos 2 (8 Sedang), Pos 3 (8 Sulit)
+  if (mode === "mandiri") {
+    const pos1 = poolMudah.slice(0, 4).map(s => ({ ...s, pos: 1, level: "Mudah", poin: 130 }));
+    const pos2 = poolSedang.slice(0, 4).map(s => ({ ...s, pos: 2, level: "Sedang", poin: 181 }));
+    const pos3 = poolSulit.slice(0, 4).map(s => ({ ...s, pos: 3, level: "Sulit", poin: 233 }));
+    const pos4 = acak([
+      ...poolMudah.slice(4, 5).map(s => ({ ...s, pos: 4, level: "Acak (Mudah)", poin: 286 })),
+      ...poolSedang.slice(4, 5).map(s => ({ ...s, pos: 4, level: "Acak (Sedang)", poin: 286 })),
+      ...poolSulit.slice(4, 5).map(s => ({ ...s, pos: 4, level: "Acak (Sulit)", poin: 286 }))
+    ]);
+    return [...pos1, ...pos2, ...pos3, ...pos4];
+  }
+
   const pos1 = poolMudah.slice(0, 8).map(s => ({ ...s, pos: 1, level: "Mudah", poin: 130 }));
   const pos2 = poolSedang.slice(0, 8).map(s => ({ ...s, pos: 2, level: "Sedang", poin: 181 }));
   const pos3 = poolSulit.slice(0, 8).map(s => ({ ...s, pos: 3, level: "Sulit", poin: 233 }));
-
-  // Pos 4 (6 Acak: sisa 2 Mudah + 2 Sedang + 2 Sulit, lalu diacak urutannya)
   const pos4 = acak([
     ...poolMudah.slice(8, 10).map(s => ({ ...s, pos: 4, level: "Acak (Mudah)", poin: 286 })),
     ...poolSedang.slice(8, 10).map(s => ({ ...s, pos: 4, level: "Acak (Sedang)", poin: 286 })),
     ...poolSulit.slice(8, 10).map(s => ({ ...s, pos: 4, level: "Acak (Sulit)", poin: 286 }))
   ]);
-
   return [...pos1, ...pos2, ...pos3, ...pos4];
 }

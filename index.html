@@ -170,23 +170,32 @@
     <!-- LAYAR 2: CARA BERMAIN -->
     <div id="layarCaraBermain" class="card hidden">
       <h2>📜 Cara Bermain DIGI-BARET</h2>
+      <div class="aturan-box" style="border-left-color:#14b8a6;">
+        <h4>1. Petunjuk Awal Penggunaan Aplikasi</h4>
+        <ul>
+          <li>Buka situs resmi <strong>DIGI-BARET</strong> melalui peramban di ponsel maupun laptop.</li>
+          <li>Menu informasi pada tombol <strong>☰ Menu</strong> (<em>Materi</em>, <em>Cara Bermain</em>, dan <em>Profil</em>) dapat dibuka secara langsung kapan saja.</li>
+          <li>Untuk mulai bermain, siswa harus <strong>meminta izin akses dan Kode Bermain terlebih dahulu kepada Guru</strong> (yang dibuka melalui Server Guru).</li>
+          <li>Setelah mendapatkan izin akses, masukkan <strong>Kode Bermain</strong> pada kolom di Beranda Utama lalu klik <strong>Masuk Ruang</strong>—barulah tombol <em>Bermain Mandiri</em> atau <em>Bermain Kelompok</em> terbuka dan siap dimainkan.</li>
+        </ul>
+      </div>
       <div class="aturan-box">
-        <h4>1. Modal Awal Poin &amp; Persiapan</h4>
+        <h4>2. Modal Awal Poin &amp; Persiapan</h4>
         <ul>
           <li>Setiap pendaki (Mandiri maupun Kelompok) dibekali <strong>Modal Awal 1.000 Poin</strong> sebelum mulai naik.</li>
           <li><strong>Bermain Mandiri</strong> cukup mengisi nama, sedangkan <strong>Bermain Kelompok</strong> cukup memilih tim (10 Gunung) lalu menunggu aba-aba <strong>GO!</strong> dari Server Guru.</li>
         </ul>
       </div>
       <div class="aturan-box" style="border-left-color:#0ea5e9;">
-        <h4>2. Rute 4 Pos (30 Soal Acak)</h4>
+        <h4>3. Rute 4 Pos</h4>
         <ul>
-          <li>Terdapat <strong>30 soal acak</strong> yang terdiri atas <strong>10 soal Mudah</strong>, <strong>10 soal Sedang</strong>, dan <strong>10 soal Sulit</strong> yang terbagi ke dalam 4 Pos pendakian (soal mode Mandiri dan Kelompok berbeda).</li>
+          <li><strong>Mode Mandiri</strong> terdiri atas <strong>15 soal acak</strong> dan <strong>Mode Kelompok</strong> terdiri atas <strong>30 soal acak</strong> (mencakup soal Mudah, Sedang, dan Sulit), keduanya dengan batas waktu <strong>30 menit</strong>.</li>
           <li>Setiap pendaki/kelompok mendapatkan urutan soal acak yang berbeda-beda.</li>
           <li>Setiap soal diberi waktu <strong>1 menit (60 detik)</strong>. Khusus kompetisi kelompok, total waktu dibatasi <strong>30 menit</strong>.</li>
         </ul>
       </div>
       <div class="aturan-box" style="border-left-color:#f59e0b;">
-        <h4>3. Poin Tambahan, Coba Lagi &amp; Pengurangan Poin</h4>
+        <h4>4. Poin Tambahan, Coba Lagi &amp; Pengurangan Poin</h4>
         <ul>
           <li><strong>Jawaban Benar:</strong> Pos 1 = <strong>+130</strong>, Pos 2 = <strong>+181</strong>, Pos 3 = <strong>+233</strong>, Pos 4 = <strong>+286</strong> poin.</li>
           <li><strong>Salah Pertama (Coba Lagi 1×):</strong> Kunci jawaban belum muncul; kamu diberi <strong>1 kali kesempatan Coba Lagi</strong> menggunakan sisa waktu yang tersisa.</li>
@@ -194,7 +203,7 @@
         </ul>
       </div>
       <div class="aturan-box" style="border-left-color:#eab308;">
-        <h4>4. Pemenang, Menyerah &amp; Apresiasi</h4>
+        <h4>5. Pemenang, Menyerah &amp; Apresiasi</h4>
         <ul>
           <li>Pendaki dapat menekan <strong>🏳️ Menyerah</strong> jika tidak sanggup melanjutkan. Guru juga dapat menjeda seluruh permainan atau menghentikan kelompok tertentu dari Server.</li>
           <li>Peringkat ditentukan dari <strong>skor tertinggi</strong> (dan waktu tercepat jika seri). Semua kelompok yang mencapai finish tetap mendapatkan <strong>Apresiasi Penakluk Puncak</strong>!</li>
@@ -891,15 +900,11 @@
         if (statusGlobal === "paused" || sudahFinish) return;
 
         detikBerjalan += 1;
-        if (modeMain === "kelompok") {
-          sisaKompetisi -= 1;
-          document.getElementById("infoWaktu").textContent = "⏳ Sisa 30m: " + formatWaktu(sisaKompetisi);
-          if (sisaKompetisi <= 0) {
-            selesaikanPendakian("Waktu 30 Menit Habis");
-            return;
-          }
-        } else {
-          document.getElementById("infoWaktu").textContent = "⏱️ Total: " + formatWaktu(detikBerjalan);
+        sisaKompetisi -= 1;
+        document.getElementById("infoWaktu").textContent = "⏳ Sisa 30m: " + formatWaktu(sisaKompetisi);
+        if (sisaKompetisi <= 0) {
+          selesaikanPendakian("Waktu 30 Menit Habis");
+          return;
         }
 
         if (!soalSelesai) {
